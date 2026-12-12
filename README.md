@@ -15,7 +15,7 @@ A fast, private photo-and-signature compressor — most photos are compressed in
 - **Output controls**: format (JPEG/WebP/PNG), background fill colour, transparent background for PNG/WebP, exact pixel width × height (fit with background, or centre-crop), and rotate for a single image.
 - **Before/after slider**, result size with savings percentage and compression time (per image in Batch, plus total/average summary), and a Share button on devices that support sharing files.
 - **Dark mode** that follows your system by default and remembers your choice, plus remembered compression settings. Keyword pages (for example `/compress-image-to-20kb/`) always open with their own preset and mode.
-- **Offline/PWA**: a service worker (cache `imgscompressor-v4`) caches the app shell and guide pages after the first visit; the install button appears when the browser offers installation.
+- **Offline/PWA**: a service worker (cache `imgscompressor-v5`) caches the app shell and guide pages after the first visit; the install button appears when the browser offers installation.
 - **Privacy**: files are processed locally with the Canvas API. Every image is redrawn, so camera/location metadata (EXIF) is not copied into the download, even when the original was already under the target. Uploaded images and results live only in memory: refreshing or closing the tab clears them (the page warns before unload while undownloaded work exists), even if the page reloads from the offline cache. If the connection drops after load, compression and downloads keep working offline; the first-ever load needs a connection.
 
 ## How to use
@@ -42,7 +42,8 @@ This is a static site with no build step for the app itself and no server code. 
 - `site.config.js` — the single host setting used for canonical/Open Graph/sitemap URLs.
 - `og-image.png`, `robots.txt`, `sitemap.xml`, `.nojekyll`.
 - Generated guide pages: `compress-image-to-{10,20,25,30,50,100,200}kb/`, `passport-photo-size/`, `signature-resize/` (each containing `index.html`).
-- `scripts/build_pages.py` — regenerates the guide pages, homepage copy/schema, footer links, `sitemap.xml`, and `robots.txt` from the shell in `index.html`.
+- Generated trust pages: `about/`, `contact/`, `privacy/`, `terms/`, linked from the site footer (contact: imgscompressor@gmail.com).
+- `scripts/build_pages.py` — regenerates the guide and trust pages, homepage copy/schema, footer, `sitemap.xml`, and `robots.txt` from the shell in `index.html`.
 
 ## Local preview and rebuilding pages
 

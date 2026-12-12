@@ -48,7 +48,6 @@
   <link rel="stylesheet" href="../assets/app.css">
 </head>
 <body data-mode="photo" data-preset="10">
-  <div class="app">
     <header class="topbar">
       <a class="brand" href="../" aria-label="ImgsCompressor home">
         <svg class="logo" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
@@ -83,6 +82,7 @@
       </span>
       </div>
     </header>
+  <div class="app">
     <div class="stepper-wrap">
       <div class="stepper" id="stepper" aria-label="Steps">
         <div class="step current" id="step1" data-state="current"><span class="num">1</span> <span class="step-label">Upload</span></div>
@@ -210,9 +210,12 @@
             </div>
             <a class="btn btn-download" id="download" aria-disabled="true">Download</a>
             <button type="button" class="btn btn-share" id="shareBtn" hidden>Share result</button>
-            <div class="batch-summary batch-only" id="batchSummary" hidden role="status" aria-live="polite">
-              <strong id="batchSummaryMain"></strong>
-              <span id="batchSummarySub"></span>
+            <div class="result batch-summary batch-only" id="batchSummary" hidden role="status" aria-live="polite">
+              <span class="check" id="batchSummaryMark" aria-hidden="true">✓</span>
+              <div class="txt">
+                <strong id="batchSummaryMain"></strong>
+                <span class="sub" id="batchSummarySub"></span>
+              </div>
             </div>
             <button type="button" class="btn btn-download batch-only" id="zipBtn" hidden>Download all (ZIP)</button>
             <div>
@@ -343,7 +346,7 @@
   <p>A large original is shortened on its longest side to about 1,200 pixels before quality is searched. A picture that is already smaller is not enlarged. There is very little room left for texture, so a face can look soft. That is the trade for fitting the limit, not a defect in the file.</p>
   <p>The panel prints the real size, such as 9.8 KB of 10 KB, and the download name uses that same figure. Camera and location data are not copied into the new JPEG, even when the original was already under 10 KB.</p>
   <p>If the result is too soft for the form, the form may allow more. <a href="../compress-image-to-20kb/">20 KB</a> and <a href="../compress-image-to-50kb/">50 KB</a> keep more detail. A portrait for a visa or ID should follow the number on that application, explained on the <a href="../passport-photo-size/">passport photo</a> page, rather than assuming 10 KB is universal.</p>
-  <section class="faq-section" aria-labelledby="faq-heading">
+  <section class="faq-section" id="faq" aria-labelledby="faq-heading">
     <h2 class="faq-heading" id="faq-heading">Frequently Asked Questions</h2>
     <div class="faq">
     <details class="faq-item" open>
@@ -361,18 +364,48 @@
     </div>
   </section>
 </main>
-<footer class="site-foot"><nav aria-label="Guides">
-  <a href="../">Home</a>
-  <a href="../compress-image-to-10kb/">10 KB</a>
-  <a href="../compress-image-to-20kb/">20 KB</a>
-  <a href="../compress-image-to-25kb/">25 KB</a>
-  <a href="../compress-image-to-30kb/">30 KB</a>
-  <a href="../compress-image-to-50kb/">50 KB</a>
-  <a href="../compress-image-to-100kb/">100 KB</a>
-  <a href="../compress-image-to-200kb/">200 KB</a>
-  <a href="../passport-photo-size/">Passport photo</a>
-  <a href="../signature-resize/">Signature</a>
-</nav></footer>
+<footer class="site-foot">
+  <div class="footer-inner">
+    <nav class="footer-tools" aria-label="Quick Links">
+      <h2 class="footer-heading footer-tools-heading">Quick Links</h2>
+      <ul>
+        <li><a href="../compress-image-to-10kb/">10 KB</a></li>
+        <li><a href="../compress-image-to-20kb/">20 KB</a></li>
+        <li><a href="../compress-image-to-25kb/">25 KB</a></li>
+        <li><a href="../compress-image-to-30kb/">30 KB</a></li>
+        <li><a href="../compress-image-to-50kb/">50 KB</a></li>
+        <li><a href="../compress-image-to-100kb/">100 KB</a></li>
+        <li><a href="../compress-image-to-200kb/">200 KB</a></li>
+        <li><a href="../passport-photo-size/">Passport photo</a></li>
+        <li><a href="../signature-resize/">Signature</a></li>
+      </ul>
+    </nav>
+    <div class="footer-main">
+      <nav class="footer-column" aria-label="Company">
+        <h2 class="footer-heading">Company</h2>
+        <ul>
+          <li><a href="../about/">About</a></li>
+          <li><a href="../contact/">Contact</a></li>
+          <li><a href="../#faq">FAQ</a></li>
+        </ul>
+      </nav>
+      <nav class="footer-column" aria-label="Legal">
+        <h2 class="footer-heading">Legal</h2>
+        <ul>
+          <li><a href="../privacy/">Privacy Policy</a></li>
+          <li><a href="../terms/">Terms of Use</a></li>
+        </ul>
+      </nav>
+      <div class="footer-email">
+        <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a>
+    </div>
+  </div>
+    <a class="footer-wordmark" href="../" aria-label="ImgsCompressor home"><svg class="footer-wordmark-svg" viewBox="0 0 1000 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><defs><linearGradient id="footer-wordmark-gradient" x1="0" y1="0" x2="0" y2="1"><stop class="footer-stop-1" offset="0%" stop-color="#FAFCFF"/><stop class="footer-stop-2" offset="42%" stop-color="#F7F9FF"/><stop class="footer-stop-3" offset="82%" stop-color="#F5F8FF"/><stop class="footer-stop-4" offset="100%" stop-color="#FFFFFF"/></linearGradient></defs><text x="500" y="128" text-anchor="middle" textLength="1000" lengthAdjust="spacingAndGlyphs" fill="url(#footer-wordmark-gradient)">ImgsCompressor</text></svg></a>
+    <div class="footer-bottom">
+      <p>&copy; 2026 ImgsCompressor. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
 <!-- page-copy:end -->
   <input id="file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-label="Choose an image">
   <input id="batchFile" class="visually-hidden batch-only" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-label="Choose images">

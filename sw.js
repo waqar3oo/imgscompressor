@@ -4,7 +4,7 @@
    (/imgscompressor/). Bump CACHE_VERSION when the shell changes. */
 "use strict";
 
-var CACHE_VERSION = "imgscompressor-v4";
+var CACHE_VERSION = "imgscompressor-v5";
 var SCOPE = self.registration.scope;
 
 var PRECACHE_PATHS = [
@@ -18,6 +18,10 @@ var PRECACHE_PATHS = [
   "./compress-image-to-200kb/",
   "./passport-photo-size/",
   "./signature-resize/",
+  "./about/",
+  "./contact/",
+  "./privacy/",
+  "./terms/",
   "./assets/app.css",
   "./assets/app.js",
   "./assets/favicon.svg",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the homepage, keyword pages, sitemap, and the noindex /preview/seo/ copy.
+"""Build the homepage, keyword pages, trust pages, and sitemap.
 
 Host URLs come only from site.config.js.
 """
@@ -13,8 +13,7 @@ CONFIG = (ROOT / "site.config.js").read_text()
 ORIGIN = re.search(r'origin:\s*"([^"]+)"', CONFIG).group(1).rstrip("/")
 BATCH_MAX = re.search(r"batchMax:\s*(\d+)", (ROOT / "assets" / "app.js").read_text()).group(1)
 
-LINKS = [
-    ("Home", ""),
+FOOTER_TOOL_LINKS = [
     ("10 KB", "compress-image-to-10kb/"),
     ("20 KB", "compress-image-to-20kb/"),
     ("25 KB", "compress-image-to-25kb/"),
@@ -26,6 +25,25 @@ LINKS = [
     ("Signature", "signature-resize/"),
 ]
 
+FOOTER_SECTIONS = [
+    (
+        "Company",
+        [
+            ("About", "about/"),
+            ("Contact", "contact/"),
+            ("FAQ", "#faq"),
+        ],
+    ),
+    (
+        "Legal",
+        [
+            ("Privacy Policy", "privacy/"),
+            ("Terms of Use", "terms/"),
+        ],
+    ),
+]
+
+CONTACT_EMAIL = "imgscompressor@gmail.com"
 
 def words(html):
     text = re.sub(r"<[^>]+>", " ", html)
@@ -33,19 +51,66 @@ def words(html):
 
 
 def footer(depth):
-    parts = []
-    for label, href in LINKS:
-        if href:
-            url = ("../" * depth) + href
-        else:
-            url = "./" if depth == 0 else "../" * depth
-        parts.append(f'<a href="{url}">{label}</a>')
-    return (
-        '<footer class="site-foot"><nav aria-label="Guides">\n  '
-        + "\n  ".join(parts)
-        + "\n</nav></footer>"
+    prefix = "../" * depth
+    tool_items = "\n".join(
+        f'        <li><a href="{prefix}{href}">{label}</a></li>'
+        for label, href in FOOTER_TOOL_LINKS
     )
-
+    columns = []
+    for heading, links in FOOTER_SECTIONS:
+        items = "\n".join(
+            f'          <li><a href="{prefix}{href}">{label}</a></li>'
+            for label, href in links
+        )
+        columns.append(
+            '      <nav class="footer-column" aria-label="' + heading + '">\n'
+            f'        <h2 class="footer-heading">{heading}</h2>\n'
+            "        <ul>\n"
+            f"{items}\n"
+            "        </ul>\n"
+            "      </nav>"
+        )
+    home_href = prefix if prefix else "./"
+    wordmark = (
+        '<svg class="footer-wordmark-svg" viewBox="0 0 1000 165" '
+        'preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">'
+        "<defs>"
+        '<linearGradient id="footer-wordmark-gradient" x1="0" y1="0" x2="0" y2="1">'
+        '<stop class="footer-stop-1" offset="0%" stop-color="#FAFCFF"/>'
+        '<stop class="footer-stop-2" offset="42%" stop-color="#F7F9FF"/>'
+        '<stop class="footer-stop-3" offset="82%" stop-color="#F5F8FF"/>'
+        '<stop class="footer-stop-4" offset="100%" stop-color="#FFFFFF"/>'
+        "</linearGradient></defs>"
+        '<text x="500" y="128" text-anchor="middle" textLength="1000" '
+        'lengthAdjust="spacingAndGlyphs" '
+        'fill="url(#footer-wordmark-gradient)">ImgsCompressor</text>'
+        "</svg>"
+    )
+    return (
+        '<footer class="site-foot">\n'
+        '  <div class="footer-inner">\n'
+        + '    <nav class="footer-tools" aria-label="Quick Links">\n'
+        '      <h2 class="footer-heading footer-tools-heading">Quick Links</h2>\n'
+        "      <ul>\n"
+        f"{tool_items}\n"
+        "      </ul>\n"
+        "    </nav>\n"
+        '    <div class="footer-main">\n'
+        + "\n".join(columns)
+        + "\n"
+        '      <div class="footer-email">\n'
+        f'        <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>\n'
+        "    </div>\n"
+        "  </div>\n"
+        f'    <a class="footer-wordmark" href="{home_href}" '
+        'aria-label="ImgsCompressor home">'
+        f"{wordmark}</a>\n"
+        '    <div class="footer-bottom">\n'
+        "      <p>&copy; 2026 ImgsCompressor. All rights reserved.</p>\n"
+        "    </div>\n"
+        "  </div>\n"
+        "</footer>"
+    )
 
 def main_block(h1, lead, body, faqs):
     chevron = (
@@ -70,7 +135,7 @@ def main_block(h1, lead, body, faqs):
         f"  <h1>{h1}</h1>\n"
         f'  <p class="lead">{lead}</p>\n'
         f"{body}\n"
-        '  <section class="faq-section" aria-labelledby="faq-heading">\n'
+        '  <section class="faq-section" id="faq" aria-labelledby="faq-heading">\n'
         '    <h2 class="faq-heading" id="faq-heading">'
         "Frequently Asked Questions</h2>\n"
         '    <div class="faq">\n'
@@ -394,6 +459,115 @@ PAGES = [
 ]
 
 
+INFO_PAGES = [
+    {
+        "slug": "about",
+        "title": "About ImgsCompressor — Exact-KB Image Compression, Private and Free",
+        "description": "ImgsCompressor squeezes photos and signatures to an exact KB limit in under a second, entirely on your device. Free, private, no sign-up, and works offline.",
+        "h1": "About ImgsCompressor",
+        "lead": "ImgsCompressor exists for one frustrating moment: a form rejects your photo because the file is a few kilobytes too large.",
+        "schema_type": "AboutPage",
+        "body": """
+  <h2>The exact-KB problem</h2>
+  <p>Job portals, exam registrations, visa applications, and identity forms often print a maximum such as “photo must be under 30 KB” — then reject anything larger without telling you by how much. Most image tools only offer a quality slider and leave you guessing, saving, checking the file size, and trying again.</p>
+  <p>ImgsCompressor works the other way round. You type the exact ceiling the form asks for, and the tool searches for the best-looking JPEG, WebP, or PNG that stays at or under that number. The result card shows the real size, how much you saved, and exactly how long compression took.</p>
+  <h2>Instant, private, and free</h2>
+  <p>Compression happens in your browser, on your device. Your photo is never uploaded to a server, so there is no waiting in a queue: most photos are compressed in less than 1 second. Because nothing leaves the device, the tool is private by design, needs no account or sign-up, adds no watermark, and keeps working offline after your first visit. You can also install it as an app.</p>
+  <h2>What you can do</h2>
+  <ul>
+    <li>Compress a single photo to any KB limit, or use a preset such as <a href="../compress-image-to-20kb/">20 KB</a>, <a href="../compress-image-to-30kb/">30 KB</a>, or <a href="../compress-image-to-100kb/">100 KB</a>.</li>
+    <li>Compress up to 100 images in Batch mode and download them together as a ZIP, with per-image, total, and average timing.</li>
+    <li>Prepare a <a href="../passport-photo-size/">passport-style photo</a> or clean up a <a href="../signature-resize/">signature scan</a> in Signature mode.</li>
+    <li>Choose JPEG for maximum form compatibility, WebP for smaller files, or PNG when you need original quality or a transparent background.</li>
+    <li>Drop, paste, or choose files; rotate a sideways photo; compare before and after; and share the result from supported phones.</li>
+  </ul>
+  <h2>Questions or feedback?</h2>
+  <p>Found a form with an unusual limit, or a file that does not compress well? Email <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a> and tell us what happened. Please do not attach sensitive documents — a description of the problem is enough.</p>
+""".strip("\n"),
+    },
+    {
+        "slug": "contact",
+        "title": "Contact ImgsCompressor",
+        "description": "Contact ImgsCompressor by email for support, bug reports, feature requests, and feedback about exact-KB image compression.",
+        "h1": "Contact",
+        "lead": "Questions, bug reports, and feature requests are welcome by email.",
+        "schema_type": "ContactPage",
+        "body": """
+  <p class="contact-email"><a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a></p>
+  <h2>Reporting a problem</h2>
+  <p>To help us reproduce an issue quickly, include:</p>
+  <ul>
+    <li>Your device and browser, for example “Android phone, Chrome” or “Windows laptop, Edge”.</li>
+    <li>The target size in KB and the output format you chose (JPEG, WebP, or PNG).</li>
+    <li>Whether you used Single or Batch mode, and roughly how large the original image was.</li>
+    <li>What you expected to happen, and what happened instead — including any message the tool showed.</li>
+  </ul>
+  <p>Please do not email sensitive documents such as ID cards, passports, or signed forms. Your images are processed on your device and never sent to us, and we do not need a copy to investigate most problems. If an example file is truly needed, use a harmless test image instead.</p>
+  <h2>Feature requests</h2>
+  <p>If a form you use asks for a size, format, or dimension the tool does not handle well, tell us the exact requirement. Real form limits are what shape the presets and pages we add next.</p>
+  <h2>Response times</h2>
+  <p>ImgsCompressor is a small, free tool, so replies are not instant. We read every message and reply as soon as we can. For common questions, the <a href="../#faq">Frequently Asked Questions</a> may already have the answer.</p>
+""".strip("\n"),
+    },
+    {
+        "slug": "privacy",
+        "title": "Privacy Policy | ImgsCompressor",
+        "description": "ImgsCompressor processes images locally in your browser. Photos are not uploaded or stored. Read how settings, offline caching, email, and hosting logs are handled.",
+        "h1": "Privacy Policy",
+        "lead": "Your images stay on your device. This policy explains the small amount of data involved in running the site.",
+        "schema_type": "WebPage",
+        "body": """
+  <p class="updated">Last updated: December 13, 2026</p>
+  <h2>Your images</h2>
+  <p>ImgsCompressor compresses images locally in your web browser. The photos and signatures you add are not uploaded to us, not stored on a server, and not shared with anyone. They exist only in your browser tab’s memory while you use the tool, and refreshing or closing the tab clears them. Downloads are saved by your browser to your device.</p>
+  <h2>No account</h2>
+  <p>The tool is free to use without an account, sign-up, or payment details. We do not ask for your name or identity to compress an image.</p>
+  <h2>Settings stored on your device</h2>
+  <p>To remember your preferences, the site stores small settings in your browser’s local storage — for example your light or dark theme and your last-used compression options. This information stays on your device, is not sent to us, and can be removed at any time by clearing site data in your browser settings.</p>
+  <h2>Offline cache</h2>
+  <p>After your first visit, a service worker caches the site’s own files (pages, styles, scripts, and icons) on your device so the tool works offline and can be installed as an app. The cache contains the tool itself, not your images. Clearing site data removes it.</p>
+  <h2>Analytics and advertising</h2>
+  <p>ImgsCompressor does not currently use analytics trackers or advertising cookies. If that changes in the future, this policy will be updated before or when such services are added, and any consent requirements that apply will be respected.</p>
+  <h2>Email contact</h2>
+  <p>If you email <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a>, we receive your email address and whatever you write. We use it only to read and reply to your message and to improve the tool. Please do not send sensitive documents by email.</p>
+  <h2>Hosting</h2>
+  <p>The site is delivered by a third-party hosting provider (Vercel). Like most web hosts, it may process standard technical information — such as IP address, browser type, and request time — in server logs to deliver pages, keep the service secure, and prevent abuse. This is separate from compression, which never contacts a server.</p>
+  <h2>Your control</h2>
+  <p>You can clear local settings and the offline cache at any time through your browser’s site-data controls. Because your images are never uploaded, there is no account or image library for us to delete.</p>
+  <h2>Changes to this policy</h2>
+  <p>If this policy changes, the updated version will be posted on this page with a new “last updated” date. Questions about privacy can be sent to <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a>.</p>
+""".strip("\n"),
+    },
+    {
+        "slug": "terms",
+        "title": "Terms of Use | ImgsCompressor",
+        "description": "Terms for using ImgsCompressor, the free exact-KB image compressor that runs entirely in your browser.",
+        "h1": "Terms of Use",
+        "lead": "By using ImgsCompressor, you agree to these terms. They are written to be short and readable.",
+        "schema_type": "WebPage",
+        "body": """
+  <p class="updated">Last updated: December 13, 2026</p>
+  <h2>The service</h2>
+  <p>ImgsCompressor is a free browser-based tool that compresses images to a maximum size in kilobytes that you choose. Compression runs on your device; we do not receive, store, or process your images on a server.</p>
+  <h2>Your images and responsibilities</h2>
+  <p>You keep all rights to your images. You are responsible for making sure you have the right to use and submit any image you compress, and for checking that the result meets the requirements of the form, portal, or organisation you send it to. Always verify the downloaded file — its size, format, dimensions, and readability — before submitting it, especially for applications with deadlines.</p>
+  <h2>Acceptable use</h2>
+  <p>Use the tool lawfully. Do not use it to create or alter documents for fraud, impersonation, or any other unlawful purpose, and do not attempt to disrupt, overload, or gain unauthorised access to the site or its hosting.</p>
+  <h2>No guarantee of acceptance</h2>
+  <p>The tool aims to produce a file at or under the limit you set, but we cannot guarantee that every form or portal will accept the result. Acceptance rules — including exact size limits, dimensions, background, and format — are set by the organisation receiving your file and can change without notice. Very tight limits can reduce image quality, and results can vary between browsers and devices.</p>
+  <h2>Availability and changes</h2>
+  <p>The tool is provided free and may be updated, changed, or temporarily unavailable at any time. Features, presets, and pages may be added or removed. We try to keep the tool accurate and working, but we do not promise uninterrupted availability.</p>
+  <h2>Disclaimer and limitation of liability</h2>
+  <p>ImgsCompressor is provided “as is”, without warranties of any kind. To the fullest extent permitted by law, we are not liable for losses arising from use of the tool, including rejected applications, missed deadlines, or loss of data. Keeping a copy of your original image is your responsibility; refreshing or closing the tab clears uploaded images and results.</p>
+  <h2>Privacy</h2>
+  <p>How data is handled is described in our <a href="../privacy/">Privacy Policy</a>.</p>
+  <h2>Contact</h2>
+  <p>Questions about these terms can be sent to <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a>.</p>
+""".strip("\n"),
+    },
+]
+
+
 def esc_attr(value):
     return (
         value.replace("&", "&amp;")
@@ -415,6 +589,58 @@ def extract_assets(html):
     elif not css_path.exists() or not js_path.exists():
         raise SystemExit("index.html has no inline app and assets/app.css is missing")
     return html
+
+
+def ld_json_info(page, canonical):
+    web = {
+        "@context": "https://schema.org",
+        "@type": page.get("schema_type", "WebPage"),
+        "name": page["h1"],
+        "url": canonical,
+        "description": page["description"],
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "ImgsCompressor",
+            "url": ORIGIN + "/",
+        },
+    }
+    if page["slug"] == "contact":
+        web["email"] = CONTACT_EMAIL
+    breadcrumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "ImgsCompressor",
+                "item": ORIGIN + "/",
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": page["h1"],
+                "item": canonical,
+            },
+        ],
+    }
+    return (
+        '<script type="application/ld+json">\n'
+        + json.dumps(web, ensure_ascii=False)
+        + '\n</script>\n<script type="application/ld+json">\n'
+        + json.dumps(breadcrumb, ensure_ascii=False)
+        + "\n</script>"
+    )
+
+
+def info_block(page):
+    return (
+        '<main class="seo info-page" id="guide">\n'
+        f"  <h1>{page['h1']}</h1>\n"
+        f'  <p class="lead">{page["lead"]}</p>\n'
+        f"{page['body']}\n"
+        "</main>\n"
+    )
 
 
 def set_head(html, page, canonical, noindex):
@@ -488,7 +714,10 @@ def set_head(html, page, canonical, noindex):
             '<meta charset="utf-8">\n  <meta name="robots" content="noindex">',
             1,
         )
-    block = ld_json(canonical, page["description"], page["faqs"])
+    if page.get("faqs"):
+        block = ld_json(canonical, page["description"], page["faqs"])
+    else:
+        block = ld_json_info(page, canonical)
     html = re.sub(
         r'\n\s*<script type="application/ld\+json">.*?</script>\s*<script type="application/ld\+json">.*?</script>',
         "",
@@ -533,6 +762,38 @@ def apply_page(html, page, depth):
     return html
 
 
+def apply_info_page(html, page, depth):
+    html = re.sub(
+        r"<body[^>]*>",
+        f'<body data-info-page="{page["slug"]}">',
+        html,
+        count=1,
+    )
+    # Keep the sticky brand header (outside .app), drop the tool shell.
+    html = re.sub(
+        r"(</header>)\s*<div class=\"app\">.*?(<!-- page-copy:start -->)",
+        r"\1\n  \2",
+        html,
+        count=1,
+        flags=re.S,
+    )
+    block = (
+        "<!-- page-copy:start -->\n"
+        + info_block(page)
+        + footer(depth)
+        + "\n<!-- page-copy:end -->"
+    )
+    html = re.sub(
+        r"<!-- page-copy:start -->.*?<!-- page-copy:end -->",
+        lambda _m: block,
+        html,
+        count=1,
+        flags=re.S,
+    )
+    html = re.sub(r'\n  <input id="(?:file|batchFile)"[^>]*>', "", html)
+    return html
+
+
 def public_url(slug, preview):
     path = "/preview/seo/" if preview else "/"
     if slug:
@@ -542,15 +803,18 @@ def public_url(slug, preview):
 
 def write_tree(base_html, preview):
     out_root = ROOT / "preview" / "seo" if preview else ROOT
-    for page in PAGES:
+    for page in PAGES + INFO_PAGES:
         depth = 0 if not page["slug"] else 1
         html = retarget(base_html, depth)
-        html = apply_page(html, page, depth)
+        if page in INFO_PAGES:
+            html = apply_info_page(html, page, depth)
+        else:
+            html = apply_page(html, page, depth)
         html = set_head(html, page, public_url(page["slug"], preview), preview)
         dest = out_root / page["slug"] / "index.html" if page["slug"] else out_root / "index.html"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(html)
-        if page["slug"]:
+        if page in PAGES and page["slug"]:
             count = words(page["body"])
             if not 150 <= count <= 300:
                 raise SystemExit(f"{page['slug']} guide is {count} words")
@@ -565,7 +829,7 @@ def write_tree(base_html, preview):
 
 
 def write_robots_and_sitemap():
-    urls = [public_url(p["slug"], False) for p in PAGES]
+    urls = [public_url(p["slug"], False) for p in PAGES + INFO_PAGES]
     body = ["User-agent: *", "Allow: /", "Disallow: /preview/", "", "Sitemap: " + ORIGIN + "/sitemap.xml", ""]
     (ROOT / "robots.txt").write_text("\n".join(body))
     locs = "\n".join(f"  <url><loc>{u}</loc></url>" for u in urls)
@@ -587,7 +851,7 @@ def main():
     (ROOT / "index.html").write_text(html)
     write_tree(html, preview=False)
     write_robots_and_sitemap()
-    keep = {p["slug"] for p in PAGES if p["slug"]}
+    keep = {p["slug"] for p in PAGES + INFO_PAGES if p["slug"]}
     for child in ROOT.iterdir():
         if child.is_dir() and (child / "index.html").exists() and child.name not in keep:
             shutil.rmtree(child)
@@ -595,7 +859,7 @@ def main():
     if preview.exists():
         shutil.rmtree(preview)
     print("origin", ORIGIN)
-    print("pages", len(PAGES))
+    print("pages", len(PAGES) + len(INFO_PAGES))
 
 
 if __name__ == "__main__":

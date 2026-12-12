@@ -21,6 +21,51 @@
       get: function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
       set: function (key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
     };
+    /* Sticky header: shadow/border once scrolled, and publish the
+       real header height so the desktop 100dvh tool shell below it
+       sizes correctly even when the actions wrap. */
+    (function stickyHeader() {
+      var topbar = document.querySelector(".topbar");
+      if (!topbar) return;
+      function onScroll() {
+        topbar.classList.toggle("is-scrolled", window.scrollY > 4);
+      }
+      function measure() {
+        document.documentElement.style.setProperty(
+          "--topbar-height", topbar.offsetHeight + "px");
+      }
+      measure();
+      onScroll();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", measure);
+      if (window.ResizeObserver) new ResizeObserver(measure).observe(topbar);
+    })();
+    /* Footer wordmark: permanent Slide morph gradient.
+       Base colour #F5F8FF, final stop #FFFFFF. The gradient runs
+       horizontally while the wordmark slides gently side to side. */
+    (function footerWordmarkSlide() {
+      var gradient = document.getElementById("footer-wordmark-gradient");
+      var svg = document.querySelector(".footer-wordmark-svg");
+      if (!gradient || !svg) return;
+      gradient.setAttribute("x1", "0");
+      gradient.setAttribute("y1", "0");
+      gradient.setAttribute("x2", "1");
+      gradient.setAttribute("y2", "0");
+      if (window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        svg.style.transform = "";
+        return;
+      }
+      var start = null;
+      function tick(now) {
+        if (!start) start = now;
+        var t = (now - start) / 1000;
+        var sine = Math.sin(t * Math.PI * 2 / 4);
+        svg.style.transform = "translateX(" + (sine * 10) + "px)";
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
     document.documentElement.setAttribute("data-batch", FEATURES.batch ? "on" : "off");
 
     var UNIT_SI = 1000;
@@ -75,6 +120,7 @@
       batchSummary: document.getElementById("batchSummary"),
       batchSummaryMain: document.getElementById("batchSummaryMain"),
       batchSummarySub: document.getElementById("batchSummarySub"),
+      batchSummaryMark: document.getElementById("batchSummaryMark"),
       batch: document.getElementById("batch"),
       batchList: document.getElementById("batchList"),
       batchNote: document.getElementById("batchNote"),
@@ -102,6 +148,57 @@
       shareBtn: document.getElementById("shareBtn"),
       rotateBtn: document.getElementById("rotateBtn")
     };
+
+    /* Info pages (About / Contact / Privacy / Terms) have no compressor
+       tool: wire only the theme toggle, install prompt, and offline
+       service worker, then stop. */
+    if (!els.drop) {
+      var syncInfoTheme = function () {
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (els.themeToggle) {
+          els.themeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
+          els.themeToggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+        }
+        if (els.themeToggleLabel) els.themeToggleLabel.textContent = dark ? "Light" : "Dark";
+      };
+      if (els.themeToggle) {
+        els.themeToggle.addEventListener("click", function () {
+          var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          storage.set("imgscompressor-theme", next);
+          syncInfoTheme();
+        });
+      }
+      syncInfoTheme();
+      var deferredInfoInstall = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredInfoInstall = e;
+        if (els.installBtn) els.installBtn.hidden = false;
+      });
+      window.addEventListener("appinstalled", function () {
+        deferredInfoInstall = null;
+        if (els.installBtn) els.installBtn.hidden = true;
+      });
+      if (els.installBtn) {
+        els.installBtn.addEventListener("click", function () {
+          if (!deferredInfoInstall) return;
+          var promptEvent = deferredInfoInstall;
+          deferredInfoInstall = null;
+          els.installBtn.hidden = true;
+          promptEvent.prompt();
+          if (promptEvent.userChoice) promptEvent.userChoice.catch(function () {});
+        });
+      }
+      if ("serviceWorker" in navigator && SCRIPT_SRC.indexOf("/assets/app.js") !== -1) {
+        try {
+          navigator.serviceWorker.register(new URL("../sw.js", SCRIPT_SRC), {
+            scope: new URL("../", SCRIPT_SRC).pathname
+          }).catch(function () {});
+        } catch (e) {}
+      }
+      return;
+    }
 
     var state = {
       mode: "photo",
@@ -251,41 +348,63 @@
     }
 
     function updateBatchSummary() {
-      if (!els.batchSummary) return;
+      if (!els.batchSummary) return false;
       var done = state.items.filter(function (item) {
         return item.status === "done" && item.result && Number.isFinite(item.result.durationMs);
       });
-      var show = inBatchPanel() && !state.inspecting && done.length > 0;
-      els.batchSummary.hidden = !show;
+      var failed = state.items.filter(function (item) { return item.status === "fail"; }).length;
+      var allFailed = state.items.length > 0 && failed === state.items.length;
+      var show = inBatchPanel() && !state.inspecting && (done.length > 0 || allFailed);
       if (!show) {
         els.batchSummaryMain.textContent = "";
         els.batchSummarySub.textContent = "";
+        els.batchSummary.classList.remove("is-warn");
+        if (els.batchSummaryMark) els.batchSummaryMark.textContent = "\u2713";
         delete els.batchSummary.dataset.done;
         delete els.batchSummary.dataset.total;
         delete els.batchSummary.dataset.totalMs;
         delete els.batchSummary.dataset.averageMs;
-        return;
+        return false;
       }
-      var failed = state.items.filter(function (item) { return item.status === "fail"; }).length;
-      var totalMs = done.reduce(function (sum, item) { return sum + item.result.durationMs; }, 0);
-      var averageMs = totalMs / done.length;
+      els.batchSummary.classList.toggle("is-warn", allFailed);
+      if (els.batchSummaryMark) els.batchSummaryMark.textContent = allFailed ? "!" : "\u2713";
       els.batchSummaryMain.textContent = done.length + " of " + state.items.length + " done" +
         (failed ? " \u00b7 " + failed + " failed" : "");
-      els.batchSummarySub.textContent = "Total " + formatDuration(totalMs) +
-        " \u00b7 Average " + formatDuration(averageMs) + " per image";
+      if (done.length > 0) {
+        var totalMs = done.reduce(function (sum, item) { return sum + item.result.durationMs; }, 0);
+        var averageMs = totalMs / done.length;
+        els.batchSummarySub.textContent = "Total " + formatDuration(totalMs) +
+          " \u00b7 Average " + formatDuration(averageMs) + " per image";
+        els.batchSummary.dataset.totalMs = String(Math.round(totalMs));
+        els.batchSummary.dataset.averageMs = String(Math.round(averageMs));
+      } else {
+        els.batchSummarySub.textContent = "No images reached the target. Try a higher KB limit.";
+        delete els.batchSummary.dataset.totalMs;
+        delete els.batchSummary.dataset.averageMs;
+      }
       els.batchSummary.dataset.done = String(done.length);
       els.batchSummary.dataset.total = String(state.items.length);
-      els.batchSummary.dataset.totalMs = String(Math.round(totalMs));
-      els.batchSummary.dataset.averageMs = String(Math.round(averageMs));
+      return true;
+    }
+
+    // Single source of truth for right-rail result actions, keyed by the
+    // active panel so single and batch messages can never show together.
+    function updateResultVisibility(batchSummaryReady) {
+      var batchList = state.panel === "batch" && !state.inspecting;
+      var singleReady = els.result.dataset.ready === "1" || els.result.classList.contains("is-warn");
+      var showSingle = !batchList && singleReady;
+      els.result.hidden = !showSingle;
+      if (els.shareBtn) els.shareBtn.hidden = !(showSingle && state.shareFile);
+      els.download.hidden = batchList;
+      if (els.batchSummary) els.batchSummary.hidden = !(batchList && batchSummaryReady);
+      els.zipBtn.hidden = !(batchList && state.items.length > 0);
     }
 
     function updateZipButton() {
-      var batch = inBatchPanel();
-      var ready = batch && !state.running && state.items.some(function (item) { return item.status === "done" && item.result; });
-      els.zipBtn.hidden = !batch;
+      var ready = inBatchPanel() && !state.inspecting && !state.running &&
+        state.items.some(function (item) { return item.status === "done" && item.result; });
       els.zipBtn.disabled = !ready;
-      els.download.hidden = batch && !state.inspecting;
-      updateBatchSummary();
+      updateResultVisibility(updateBatchSummary());
     }
 
     function settingsKey() {

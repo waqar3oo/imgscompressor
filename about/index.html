@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("imgscompressor-theme"); } catch (e) {}
+      if (theme !== "dark" && theme !== "light") {
+        theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <title>About ImgsCompressor — Exact-KB Image Compression, Private and Free</title>
+  <meta name="description" content="ImgsCompressor squeezes photos and signatures to an exact KB limit in under a second, entirely on your device. Free, private, no sign-up, and works offline.">
+  <link rel="canonical" href="https://imgscompressor.vercel.app/about/">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8FAFC">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ImgsCompressor">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ImgsCompressor">
+  <meta property="og:title" content="About ImgsCompressor — Exact-KB Image Compression, Private and Free">
+  <meta property="og:description" content="ImgsCompressor squeezes photos and signatures to an exact KB limit in under a second, entirely on your device. Free, private, no sign-up, and works offline.">
+  <meta property="og:url" content="https://imgscompressor.vercel.app/about/">
+  <meta property="og:image" content="https://imgscompressor.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="About ImgsCompressor — Exact-KB Image Compression, Private and Free">
+  <meta name="twitter:description" content="ImgsCompressor squeezes photos and signatures to an exact KB limit in under a second, entirely on your device. Free, private, no sign-up, and works offline.">
+  <meta name="twitter:url" content="https://imgscompressor.vercel.app/about/">
+  <meta name="twitter:image" content="https://imgscompressor.vercel.app/og-image.png">
+  <script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "AboutPage", "name": "About ImgsCompressor", "url": "https://imgscompressor.vercel.app/about/", "description": "ImgsCompressor squeezes photos and signatures to an exact KB limit in under a second, entirely on your device. Free, private, no sign-up, and works offline.", "isPartOf": {"@type": "WebSite", "name": "ImgsCompressor", "url": "https://imgscompressor.vercel.app/"}}
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ImgsCompressor", "item": "https://imgscompressor.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "About ImgsCompressor", "item": "https://imgscompressor.vercel.app/about/"}]}
+</script>
+  <link rel="stylesheet" href="../assets/app.css">
+</head>
+<body data-info-page="about">
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="ImgsCompressor home">
+        <svg class="logo" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
+          <defs>
+            <linearGradient id="h-cg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#BFDBFE"/><stop offset="100%" stop-color="#93C5FD"/></linearGradient>
+            <linearGradient id="hm-cg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient>
+          </defs>
+          <rect x="2.0" y="9.0" width="21.0" height="21.0" rx="6.0" fill="url(#h-cg)"/>
+          <path d="M 4.60,26.00 L 7.43,18.80 L 9.64,21.68 L 12.58,18.00 L 15.10,26.00 Z" fill="#FFFFFF" fill-opacity="0.85"/>
+          <rect x="8.2" y="5.0" width="17.0" height="17.0" rx="4.8" fill="url(#hm-cg)"/>
+          <rect x="15.0" y="2.0" width="14.2" height="14.2" rx="4.0" fill="#1C1916"/>
+          <circle cx="24.0" cy="6.15" r="1.25" fill="#93C5FD"/>
+          <path d="M 17.40,14.00 L 19.78,8.24 L 21.62,10.54 L 24.09,7.60 L 26.20,14.00 Z" fill="#F8FAFC"/>
+        </svg>
+        <div>
+          <p class="wordmark"><span class="w-imgs">Imgs</span><span class="w-rest">Compressor</span></p>
+          <p class="tagline">Free Image Compressor, No Sign-up Needed</p>
+        </div>
+      </a>
+      <div class="top-actions">
+      <button type="button" class="top-btn" id="installBtn" hidden>Install app</button>
+      <button type="button" class="top-btn" id="themeToggle" aria-pressed="false" aria-label="Switch to dark mode">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <span id="themeToggleLabel">Dark</span>
+      </button>
+      <span class="privacy">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+        </svg>
+        Your photo never leaves this device.
+      </span>
+      </div>
+    </header>
+  <!-- page-copy:start -->
+<main class="seo info-page" id="guide">
+  <h1>About ImgsCompressor</h1>
+  <p class="lead">ImgsCompressor exists for one frustrating moment: a form rejects your photo because the file is a few kilobytes too large.</p>
+  <h2>The exact-KB problem</h2>
+  <p>Job portals, exam registrations, visa applications, and identity forms often print a maximum such as “photo must be under 30 KB” — then reject anything larger without telling you by how much. Most image tools only offer a quality slider and leave you guessing, saving, checking the file size, and trying again.</p>
+  <p>ImgsCompressor works the other way round. You type the exact ceiling the form asks for, and the tool searches for the best-looking JPEG, WebP, or PNG that stays at or under that number. The result card shows the real size, how much you saved, and exactly how long compression took.</p>
+  <h2>Instant, private, and free</h2>
+  <p>Compression happens in your browser, on your device. Your photo is never uploaded to a server, so there is no waiting in a queue: most photos are compressed in less than 1 second. Because nothing leaves the device, the tool is private by design, needs no account or sign-up, adds no watermark, and keeps working offline after your first visit. You can also install it as an app.</p>
+  <h2>What you can do</h2>
+  <ul>
+    <li>Compress a single photo to any KB limit, or use a preset such as <a href="../compress-image-to-20kb/">20 KB</a>, <a href="../compress-image-to-30kb/">30 KB</a>, or <a href="../compress-image-to-100kb/">100 KB</a>.</li>
+    <li>Compress up to 100 images in Batch mode and download them together as a ZIP, with per-image, total, and average timing.</li>
+    <li>Prepare a <a href="../passport-photo-size/">passport-style photo</a> or clean up a <a href="../signature-resize/">signature scan</a> in Signature mode.</li>
+    <li>Choose JPEG for maximum form compatibility, WebP for smaller files, or PNG when you need original quality or a transparent background.</li>
+    <li>Drop, paste, or choose files; rotate a sideways photo; compare before and after; and share the result from supported phones.</li>
+  </ul>
+  <h2>Questions or feedback?</h2>
+  <p>Found a form with an unusual limit, or a file that does not compress well? Email <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a> and tell us what happened. Please do not attach sensitive documents — a description of the problem is enough.</p>
+</main>
+<footer class="site-foot">
+  <div class="footer-inner">
+    <nav class="footer-tools" aria-label="Quick Links">
+      <h2 class="footer-heading footer-tools-heading">Quick Links</h2>
+      <ul>
+        <li><a href="../compress-image-to-10kb/">10 KB</a></li>
+        <li><a href="../compress-image-to-20kb/">20 KB</a></li>
+        <li><a href="../compress-image-to-25kb/">25 KB</a></li>
+        <li><a href="../compress-image-to-30kb/">30 KB</a></li>
+        <li><a href="../compress-image-to-50kb/">50 KB</a></li>
+        <li><a href="../compress-image-to-100kb/">100 KB</a></li>
+        <li><a href="../compress-image-to-200kb/">200 KB</a></li>
+        <li><a href="../passport-photo-size/">Passport photo</a></li>
+        <li><a href="../signature-resize/">Signature</a></li>
+      </ul>
+    </nav>
+    <div class="footer-main">
+      <nav class="footer-column" aria-label="Company">
+        <h2 class="footer-heading">Company</h2>
+        <ul>
+          <li><a href="../about/">About</a></li>
+          <li><a href="../contact/">Contact</a></li>
+          <li><a href="../#faq">FAQ</a></li>
+        </ul>
+      </nav>
+      <nav class="footer-column" aria-label="Legal">
+        <h2 class="footer-heading">Legal</h2>
+        <ul>
+          <li><a href="../privacy/">Privacy Policy</a></li>
+          <li><a href="../terms/">Terms of Use</a></li>
+        </ul>
+      </nav>
+      <div class="footer-email">
+        <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a>
+    </div>
+  </div>
+    <a class="footer-wordmark" href="../" aria-label="ImgsCompressor home"><svg class="footer-wordmark-svg" viewBox="0 0 1000 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><defs><linearGradient id="footer-wordmark-gradient" x1="0" y1="0" x2="0" y2="1"><stop class="footer-stop-1" offset="0%" stop-color="#FAFCFF"/><stop class="footer-stop-2" offset="42%" stop-color="#F7F9FF"/><stop class="footer-stop-3" offset="82%" stop-color="#F5F8FF"/><stop class="footer-stop-4" offset="100%" stop-color="#FFFFFF"/></linearGradient></defs><text x="500" y="128" text-anchor="middle" textLength="1000" lengthAdjust="spacingAndGlyphs" fill="url(#footer-wordmark-gradient)">ImgsCompressor</text></svg></a>
+    <div class="footer-bottom">
+      <p>&copy; 2026 ImgsCompressor. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
+<!-- page-copy:end -->
+
+  <script src="../assets/app.js"></script>
+</body>
+</html>
