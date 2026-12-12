@@ -6,6 +6,21 @@
        A static page has no visit log without a third-party account or a server.
        If you add one later, call it from here and never send image bytes. */
     var FEATURES = { batch: true, batchMax: 100 };
+    var SCRIPT_SRC = (document.currentScript && document.currentScript.src) || "";
+    var FORMATS = {
+      jpeg: { mime: "image/jpeg", ext: "jpg", label: "JPG", hint: "JPEG suits almost every upload form." },
+      webp: { mime: "image/webp", ext: "webp", label: "WebP", hint: "WebP is usually smaller at the same quality. Some older forms reject it." },
+      png: { mime: "image/png", ext: "png", label: "PNG", hint: "Keeps original quality — tight targets shrink dimensions." }
+    };
+    function formatInfo(value) { return FORMATS[value] || FORMATS.jpeg; }
+    function formatForMime(mime) {
+      for (var key in FORMATS) if (FORMATS[key].mime === mime) return FORMATS[key];
+      return FORMATS.jpeg;
+    }
+    var storage = {
+      get: function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+      set: function (key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+    };
     document.documentElement.setAttribute("data-batch", FEATURES.batch ? "on" : "off");
 
     var UNIT_SI = 1000;
@@ -57,6 +72,9 @@
       metaRight: document.getElementById("metaRight"),
       download: document.getElementById("download"),
       zipBtn: document.getElementById("zipBtn"),
+      batchSummary: document.getElementById("batchSummary"),
+      batchSummaryMain: document.getElementById("batchSummaryMain"),
+      batchSummarySub: document.getElementById("batchSummarySub"),
       batch: document.getElementById("batch"),
       batchList: document.getElementById("batchList"),
       batchNote: document.getElementById("batchNote"),
@@ -73,7 +91,16 @@
       step2: document.getElementById("step2"),
       step3: document.getElementById("step3"),
       line1: document.getElementById("line1"),
-      line2: document.getElementById("line2")
+      line2: document.getElementById("line2"),
+      themeToggle: document.getElementById("themeToggle"),
+      themeToggleLabel: document.getElementById("themeToggleLabel"),
+      installBtn: document.getElementById("installBtn"),
+      outputFormat: document.getElementById("outputFormat"),
+      formatHint: document.getElementById("formatHint"),
+      bgColor: document.getElementById("bgColor"),
+      transparentBg: document.getElementById("transparentBg"),
+      shareBtn: document.getElementById("shareBtn"),
+      rotateBtn: document.getElementById("rotateBtn")
     };
 
     var state = {
@@ -89,16 +116,20 @@
       hasResult: false,
       resultSignature: "",
       downloaded: false,
+      batchDownloaded: false,
       split: 50,
       items: [],
       nextId: 1,
       replacing: false,
       inspecting: false,
-      panel: "single"
+      panel: "single",
+      rotation: 0,
+      deferredInstall: null,
+      shareFile: null,
+      settingsReady: false
     };
 
     var lastResult = null;
-
     function unit() {
       return els.siUnits.checked ? UNIT_SI : UNIT_IEC;
     }
@@ -123,6 +154,14 @@
         return (n % 1 === 0 ? String(n) : String(n)) + " MB";
       }
       return formatKB(bytes, u);
+    }
+
+    function formatDuration(ms) {
+      ms = Math.max(0, Number(ms) || 0);
+      if (ms < 100) return Math.round(ms) + "ms";
+      if (ms < 59500) return (Math.round(ms / 100) / 10).toFixed(1) + "s";
+      var totalSeconds = Math.round(ms / 1000);
+      return Math.floor(totalSeconds / 60) + "m " + (totalSeconds % 60) + "s";
     }
 
     function setStatus(msg, kind) {
@@ -154,12 +193,90 @@
         els.cleanBg.checked ? "1" : "0",
         els.grayscale.checked ? "1" : "0",
         els.siUnits.checked ? "1" : "0",
-        state.mode
+        state.mode,
+        els.outputFormat.value,
+        els.bgColor.value,
+        els.transparentBg.checked ? "1" : "0",
+        String(state.rotation)
       ].join("|");
+    }
+
+    var SETTINGS_KEY = "imgscompressor-settings-v1";
+    function saveSettings() {
+      if (!state.settingsReady) return;
+      storage.set(SETTINGS_KEY, JSON.stringify({
+        targetKb: els.targetKb.value,
+        mode: state.mode,
+        format: els.outputFormat.value,
+        bgColor: els.bgColor.value,
+        transparentBg: els.transparentBg.checked,
+        pixW: els.pixW.value,
+        pixH: els.pixH.value,
+        fitWhite: els.fitWhite.checked,
+        cleanBg: els.cleanBg.checked,
+        grayscale: els.grayscale.checked,
+        siUnits: els.siUnits.checked
+      }));
+    }
+    function restoreSettings() {
+      var raw = storage.get(SETTINGS_KEY);
+      if (!raw) return false;
+      try {
+        var saved = JSON.parse(raw);
+        if (saved.targetKb && Number(saved.targetKb) >= 1) els.targetKb.value = saved.targetKb;
+        if (FORMATS[saved.format]) els.outputFormat.value = saved.format;
+        if (/^#[0-9a-f]{6}$/i.test(saved.bgColor || "")) els.bgColor.value = saved.bgColor;
+        els.transparentBg.checked = !!saved.transparentBg;
+        els.pixW.value = saved.pixW || "";
+        els.pixH.value = saved.pixH || "";
+        if (typeof saved.fitWhite === "boolean") els.fitWhite.checked = saved.fitWhite;
+        if (typeof saved.cleanBg === "boolean") els.cleanBg.checked = saved.cleanBg;
+        if (typeof saved.grayscale === "boolean") els.grayscale.checked = saved.grayscale;
+        if (typeof saved.siUnits === "boolean") els.siUnits.checked = saved.siUnits;
+        if (saved.mode === "signature" || saved.mode === "photo") state.mode = saved.mode;
+        return true;
+      } catch (e) { return false; }
+    }
+    function syncFormatControls() {
+      var info = formatInfo(els.outputFormat.value);
+      if (els.formatHint) els.formatHint.textContent = info.hint;
+      var isJpeg = els.outputFormat.value === "jpeg";
+      els.transparentBg.disabled = isJpeg;
+      if (isJpeg) els.transparentBg.checked = false;
+      els.bgColor.disabled = els.transparentBg.checked;
     }
 
     function isBatch() {
       return state.items.length >= 2;
+    }
+
+    function updateBatchSummary() {
+      if (!els.batchSummary) return;
+      var done = state.items.filter(function (item) {
+        return item.status === "done" && item.result && Number.isFinite(item.result.durationMs);
+      });
+      var show = inBatchPanel() && !state.inspecting && done.length > 0;
+      els.batchSummary.hidden = !show;
+      if (!show) {
+        els.batchSummaryMain.textContent = "";
+        els.batchSummarySub.textContent = "";
+        delete els.batchSummary.dataset.done;
+        delete els.batchSummary.dataset.total;
+        delete els.batchSummary.dataset.totalMs;
+        delete els.batchSummary.dataset.averageMs;
+        return;
+      }
+      var failed = state.items.filter(function (item) { return item.status === "fail"; }).length;
+      var totalMs = done.reduce(function (sum, item) { return sum + item.result.durationMs; }, 0);
+      var averageMs = totalMs / done.length;
+      els.batchSummaryMain.textContent = done.length + " of " + state.items.length + " done" +
+        (failed ? " \u00b7 " + failed + " failed" : "");
+      els.batchSummarySub.textContent = "Total " + formatDuration(totalMs) +
+        " \u00b7 Average " + formatDuration(averageMs) + " per image";
+      els.batchSummary.dataset.done = String(done.length);
+      els.batchSummary.dataset.total = String(state.items.length);
+      els.batchSummary.dataset.totalMs = String(Math.round(totalMs));
+      els.batchSummary.dataset.averageMs = String(Math.round(averageMs));
     }
 
     function updateZipButton() {
@@ -168,10 +285,16 @@
       els.zipBtn.hidden = !batch;
       els.zipBtn.disabled = !ready;
       els.download.hidden = batch && !state.inspecting;
+      updateBatchSummary();
     }
 
     function settingsKey() {
-      return state.mode + "|" + String(els.targetKb.value) + "|" + (els.siUnits.checked ? "1000" : "1024");
+      return [
+        state.mode, String(els.targetKb.value), els.siUnits.checked ? "1000" : "1024",
+        els.outputFormat.value, els.bgColor.value, els.transparentBg.checked ? "t" : "o",
+        els.pixW.value, els.pixH.value, els.fitWhite.checked ? "1" : "0",
+        els.cleanBg.checked ? "1" : "0", els.grayscale.checked ? "1" : "0"
+      ].join("|");
     }
 
     function neverCompressed(item) {
@@ -289,9 +412,16 @@
 
     function applyPagePreset() {
       var preset = document.body.getAttribute("data-preset");
-      if (preset) els.targetKb.value = preset;
-      var mode = document.body.getAttribute("data-mode");
-      if (mode === "signature" || mode === "photo") setMode(mode);
+      if (preset) {
+        // Keyword pages: their preset and mode win over remembered settings.
+        els.targetKb.value = preset;
+        var mode = document.body.getAttribute("data-mode");
+        setMode(mode === "signature" ? "signature" : "photo");
+      } else {
+        setMode(state.mode);
+      }
+      syncFormatControls();
+      syncPresetPressed();
     }
 
     function setMode(mode) {
@@ -306,6 +436,7 @@
       updateCompressButton();
       noteIfStale();
       refreshBatchLabels();
+      saveSettings();
     }
 
     function renderPresets() {
@@ -324,6 +455,8 @@
           syncPresetPressed();
           updateCompressButton();
           noteIfStale();
+          refreshBatchLabels();
+          saveSettings();
         });
         els.presets.appendChild(btn);
       });
@@ -418,27 +551,45 @@
       return { w: img.naturalWidth || img.width, h: img.naturalHeight || img.height };
     }
 
-    function makeCanvas(w, h) {
+    function makeCanvas(w, h, options) {
+      var transparent = !!(options && options.transparent);
       var c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(w));
       c.height = Math.max(1, Math.round(h));
-      var ctx = c.getContext("2d", { alpha: false });
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, c.width, c.height);
+      var ctx = c.getContext("2d", { alpha: transparent });
+      if (!transparent) {
+        ctx.fillStyle = (options && options.bgColor) || "#ffffff";
+        ctx.fillRect(0, 0, c.width, c.height);
+      }
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       return { canvas: c, ctx: ctx };
     }
 
-    function drawSource(img, options) {
+    function rotatedSource(img, options) {
       var src = sourceSize(img);
+      var rotation = ((options && options.rotation) || 0) % 360;
+      if (!rotation) return { source: img, w: src.w, h: src.h };
+      var swap = rotation === 90 || rotation === 270;
+      var made = makeCanvas(swap ? src.h : src.w, swap ? src.w : src.h, options);
+      var ctx = made.ctx;
+      ctx.translate(made.canvas.width / 2, made.canvas.height / 2);
+      ctx.rotate(rotation * Math.PI / 180);
+      ctx.drawImage(img, -src.w / 2, -src.h / 2, src.w, src.h);
+      return { source: made.canvas, w: made.canvas.width, h: made.canvas.height };
+    }
+
+    function drawSource(img, options) {
+      var rotated = rotatedSource(img, options);
+      img = rotated.source;
+      var src = { w: rotated.w, h: rotated.h };
       var tw = options.targetW;
       var th = options.targetH;
       var outW, outH, canvas, ctx;
       if (tw && th) {
         outW = tw;
         outH = th;
-        var made = makeCanvas(outW, outH);
+        var made = makeCanvas(outW, outH, options);
         canvas = made.canvas;
         ctx = made.ctx;
         var scale = options.fitWhite
@@ -450,7 +601,7 @@
       } else {
         outW = src.w;
         outH = src.h;
-        var made2 = makeCanvas(outW, outH);
+        var made2 = makeCanvas(outW, outH, options);
         canvas = made2.canvas;
         ctx = made2.ctx;
         ctx.drawImage(img, 0, 0, outW, outH);
@@ -474,27 +625,39 @@
           b = Math.round(b * t + 255 * (1 - t));
         }
         var y = 0.299 * r + 0.587 * g + 0.114 * b;
+        var outAlpha = 255;
         if (options.cleanBg && y >= thresh) {
-          r = g = b = 255;
+          if (options.transparent) { r = g = b = 0; outAlpha = 0; }
+          else r = g = b = 255;
         } else if (options.grayscale) {
           var v = Math.round(y);
           r = g = b = v;
+          if (options.transparent) outAlpha = a;
+        } else if (options.transparent) {
+          outAlpha = a;
         }
         px[i] = r;
         px[i + 1] = g;
         px[i + 2] = b;
-        px[i + 3] = 255;
+        px[i + 3] = outAlpha;
       }
       ctx.putImageData(data, 0, 0);
     }
 
-    function canvasToBlob(canvas, quality) {
+    function canvasToBlob(canvas, quality, mime) {
+      mime = mime || "image/jpeg";
       return new Promise(function (resolve, reject) {
         canvas.toBlob(function (blob) {
-          if (!blob) reject(new Error("Could not encode a JPEG from this image."));
+          if (!blob) reject(new Error("Could not encode this image. Try JPEG output."));
           else resolve(blob);
-        }, "image/jpeg", quality);
+        }, mime, quality);
       });
+    }
+
+    function flattenCanvas(canvas, options) {
+      var flat = makeCanvas(canvas.width, canvas.height, { bgColor: (options && options.bgColor) || "#ffffff" });
+      flat.ctx.drawImage(canvas, 0, 0);
+      return flat.canvas;
     }
 
     function nextSize(w, h) {
@@ -507,35 +670,60 @@
       return { w: nw, h: nh };
     }
 
-    function resizeCanvas(src, w, h) {
-      var made = makeCanvas(w, h);
+    function resizeCanvas(src, w, h, options) {
+      var made = makeCanvas(w, h, options);
       made.ctx.drawImage(src, 0, 0, w, h);
       return made.canvas;
     }
 
-    async function bestJpegAtSize(canvas, targetBytes, onStep) {
+    async function bestEncodeAtSize(canvas, targetBytes, onStep, options) {
+      var requested = formatInfo(options && options.format);
+      var activeCanvas = canvas;
+      var activeMime = requested.mime;
       var candidates = [];
       async function tryQ(q) {
         q = Math.round(q * 1000) / 1000;
-        if (onStep) onStep("Compressing…");
-        var blob = await canvasToBlob(canvas, q);
+        if (onStep) onStep("Compressing\u2026");
+        var blob = await canvasToBlob(activeCanvas, q, activeMime);
+        if (blob.type && blob.type !== activeMime) {
+          // Encoder does not support the requested format (e.g. WebP in
+          // older Safari returns PNG). Fall back to JPEG on a flattened
+          // canvas so transparency does not turn black, and report the
+          // actual type everywhere downstream.
+          activeMime = "image/jpeg";
+          activeCanvas = flattenCanvas(canvas, options);
+          blob = await canvasToBlob(activeCanvas, q, activeMime);
+        }
         candidates.push({ q: q, blob: blob });
         return blob;
       }
+      if (requested.mime === "image/png") {
+        var png = await tryQ(1);
+        return { blob: png, quality: 1, fits: png.size <= targetBytes, mime: activeMime };
+      }
       var high = await tryQ(0.95);
-      if (high.size <= targetBytes) return { blob: high, quality: 0.95, fits: true };
+      if (high.size <= targetBytes) return { blob: high, quality: 0.95, fits: true, mime: activeMime };
       var low = await tryQ(0.05);
-      if (low.size > targetBytes) return { blob: low, quality: 0.05, fits: false };
-      var lo = 0.05, hi = 0.95;
-      for (var i = 0; i < 14; i++) {
-        var mid = (lo + hi) / 2;
+      if (low.size > targetBytes) return { blob: low, quality: 0.05, fits: false, mime: activeMime };
+      var lo = 0.05, hi = 0.95, loSize = low.size, hiSize = high.size;
+      for (var i = 0; i < 8; i++) {
+        // Interpolate on log(size) to converge in fewer encodes than
+        // plain bisection, clamped away from the bracket edges.
+        var mid;
+        if (hiSize > loSize && loSize > 0) {
+          var t = (Math.log(targetBytes) - Math.log(loSize)) / (Math.log(hiSize) - Math.log(loSize));
+          mid = lo + Math.min(0.85, Math.max(0.15, t)) * (hi - lo);
+        } else {
+          mid = (lo + hi) / 2;
+        }
         var blob = await tryQ(mid);
-        if (blob.size <= targetBytes) lo = mid;
-        else hi = mid;
+        if (blob.size <= targetBytes) { lo = mid; loSize = blob.size; }
+        else { hi = mid; hiSize = blob.size; }
+        if (hi - lo < 0.004) break;
       }
       var fit = candidates.filter(function (c) { return c.blob.size <= targetBytes; });
       fit.sort(function (a, b) { return b.blob.size - a.blob.size; });
-      return { blob: fit[0].blob, quality: fit[0].q, fits: true };
+      return { blob: fit[0].blob, quality: fit[0].q, fits: true, mime: activeMime };
     }
 
     function applySmartCap(canvas, options) {
@@ -549,7 +737,7 @@
       var longSide = Math.max(w, h);
       if (longSide <= maxSide) return canvas;
       var scale = maxSide / longSide;
-      return resizeCanvas(canvas, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+      return resizeCanvas(canvas, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), options);
     }
 
     async function compressToTarget(sourceCanvas, targetBytes, onStep, options) {
@@ -557,13 +745,14 @@
       var canvas = applySmartCap(sourceCanvas, options);
       var safety = 80;
       while (safety--) {
-        var attempt = await bestJpegAtSize(canvas, targetBytes, onStep);
+        var attempt = await bestEncodeAtSize(canvas, targetBytes, onStep, options);
         if (attempt.fits) {
           return {
             blob: attempt.blob,
             width: canvas.width,
             height: canvas.height,
             quality: attempt.quality,
+            mime: attempt.mime,
             requested: requested,
             downscaled: canvas.width !== requested.w || canvas.height !== requested.h
           };
@@ -571,9 +760,22 @@
         if (canvas.width <= 1 && canvas.height <= 1) {
           throw new Error("Could not get this image under " + formatKB(targetBytes) + ". Try a simpler image or a larger target.");
         }
-        if (onStep) onStep("Resizing to fit the limit…");
-        var n = nextSize(canvas.width, canvas.height);
-        canvas = resizeCanvas(canvas, n.w, n.h);
+        if (onStep) onStep("Resizing to fit the limit\u2026");
+        var n;
+        if (attempt.blob.size > targetBytes) {
+          // Estimate the scale that should land under the target instead
+          // of creeping down 15% at a time (matters most for PNG).
+          var ratio = Math.sqrt(targetBytes / attempt.blob.size) * 0.97;
+          ratio = Math.min(0.85, Math.max(0.1, ratio));
+          n = {
+            w: Math.max(1, Math.floor(canvas.width * ratio)),
+            h: Math.max(1, Math.floor(canvas.height * ratio))
+          };
+          if (n.w === canvas.width && n.h === canvas.height) n = nextSize(canvas.width, canvas.height);
+        } else {
+          n = nextSize(canvas.width, canvas.height);
+        }
+        canvas = resizeCanvas(canvas, n.w, n.h, options);
       }
       throw new Error("Could not get this image under the target size.");
     }
@@ -602,7 +804,11 @@
         cleanBg: state.mode === "signature" && els.cleanBg.checked,
         grayscale: state.mode === "signature" && els.grayscale.checked,
         mode: state.mode,
-        unit: unit()
+        unit: unit(),
+        format: els.outputFormat.value,
+        bgColor: els.bgColor.value || "#ffffff",
+        transparent: els.outputFormat.value !== "jpeg" && els.transparentBg.checked,
+        rotation: state.rotation
       };
     }
 
@@ -619,6 +825,8 @@
     }
 
     async function processFile(file, options, onStep) {
+      var startedAt = performance.now();
+      try {
       options = options || readOptions();
       var img = await loadImageFile(file);
       var src = sourceSize(img);
@@ -634,10 +842,21 @@
       result.originalWidth = src.w;
       result.originalHeight = src.h;
       result.options = options;
-      result.type = "image/jpeg";
+      result.type = result.mime || result.blob.type || "image/jpeg";
+      var info = formatForMime(result.type);
+      result.format = info;
+      result.ext = info.ext;
+      result.savingsPct = file.size > 0
+        ? Math.max(0, Math.round((1 - result.blob.size / file.size) * 100))
+        : 0;
+      result.durationMs = Math.max(0, performance.now() - startedAt);
       lastResult = result;
       window.UnderKB.lastResult = result;
       return result;
+      } catch (err) {
+        if (err && typeof err === "object") err.durationMs = Math.max(0, performance.now() - startedAt);
+        throw err;
+      }
     }
 
     function fileStem(fileName) {
@@ -645,8 +864,8 @@
       return (parts.base || "photo").replace(/[^\w.\-]+/g, "-").replace(/^-+|-+$/g, "") || "photo";
     }
 
-    function downloadFileName(fileName, bytes, u) {
-      return fileStem(fileName) + "-" + kbLabel(bytes, u) + "kb.jpg";
+    function downloadFileName(fileName, bytes, u, ext) {
+      return fileStem(fileName) + "-" + kbLabel(bytes, u) + "kb." + (ext || "jpg");
     }
 
     function splitFileName(name) {
@@ -710,12 +929,15 @@
       delete els.result.dataset.width;
       delete els.result.dataset.height;
       delete els.result.dataset.kept;
+      delete els.result.dataset.durationMs;
       els.resultMain.textContent = "";
       els.resultSub.textContent = "";
       els.download.removeAttribute("href");
       els.download.removeAttribute("download");
       els.download.setAttribute("aria-disabled", "true");
       els.download.textContent = "Download";
+      state.shareFile = null;
+      if (els.shareBtn) els.shareBtn.hidden = true;
       updateSteps();
     }
 
@@ -743,53 +965,48 @@
       els.tagAfter.hidden = false;
       setSplit(state.split || 50);
       var kbText = formatKB(result.blob.size);
-      els.metaRight.textContent = kbText + " · " + result.width + "×" + result.height;
+      var info = result.format || formatForMime(result.type);
+      els.metaRight.textContent = kbText + " \u00b7 " + result.width + "\u00d7" + result.height + " \u00b7 " + info.label;
       setFileCaption(els.metaLeft, file.name || "photo", formatBytes(result.originalBytes), result.originalWidth + "×" + result.originalHeight);
       els.result.hidden = false;
       els.result.classList.remove("is-warn");
       els.result.classList.add("is-on");
       els.resultMark.textContent = "✓";
       els.resultMain.textContent = kbText + " of " + result.options.targetKb + " KB";
-      els.resultSub.textContent = file.size <= result.options.targetBytes
+      var savings = result.savingsPct > 0 ? "Saved " + result.savingsPct + "%. " : "";
+      var timing = Number.isFinite(result.durationMs)
+        ? " Compressed in " + formatDuration(result.durationMs) + "."
+        : "";
+      els.resultSub.textContent = savings + (file.size <= result.options.targetBytes
         ? "Under the limit. Camera metadata removed."
-        : "Under the limit";
-      els.download.download = downloadFileName(file.name, result.blob.size, result.options.unit);
+        : "Under the limit.") + timing;
+      els.download.download = downloadFileName(file.name, result.blob.size, result.options.unit, result.ext);
       els.download.href = state.afterUrl;
       els.download.setAttribute("aria-disabled", "false");
-      els.download.textContent = "Download " + kbText + " JPG";
+      els.download.textContent = "Download " + kbText + " " + info.label;
+      state.shareFile = null;
+      if (els.shareBtn) {
+        els.shareBtn.hidden = true;
+        try {
+          var shareFile = new File([result.blob], els.download.download, { type: result.type });
+          if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+            state.shareFile = shareFile;
+            els.shareBtn.hidden = false;
+          }
+        } catch (e) {}
+      }
       els.result.dataset.ready = "1";
       els.result.dataset.bytes = String(result.blob.size);
       els.result.dataset.width = String(result.width);
       els.result.dataset.height = String(result.height);
       els.result.dataset.kept = result.keptOriginal ? "1" : "0";
+      if (Number.isFinite(result.durationMs)) els.result.dataset.durationMs = String(Math.round(result.durationMs));
+      else delete els.result.dataset.durationMs;
       els.result.dataset.ok = "1";
       state.hasResult = true;
       state.downloaded = false;
       state.resultSignature = optionsSignature();
       updateSteps();
-    }
-
-    function readFileWithProgress(file, readId) {
-      return new Promise(function (resolve, reject) {
-        var reader = new FileReader();
-        setProgress(0, "Reading image…", "read");
-        reader.onprogress = function (e) {
-          if (readId !== state.readId) return;
-          var pct = 0;
-          if (e.lengthComputable && e.total > 0) pct = (e.loaded / e.total) * 100;
-          else if (file.size > 0) pct = (e.loaded / file.size) * 100;
-          setProgress(Math.min(99, pct), "Reading image…", "read");
-        };
-        reader.onload = function () {
-          if (readId !== state.readId) return;
-          setProgress(100, "Image ready", "read");
-          resolve(reader.result);
-        };
-        reader.onerror = function () {
-          reject(new Error("Could not read this file."));
-        };
-        reader.readAsArrayBuffer(file);
-      });
     }
 
     function isLimitError(err) {
@@ -856,8 +1073,7 @@
 
     async function readAndPreview(file, readId) {
       try {
-        await readFileWithProgress(file, readId);
-        if (readId !== state.readId) return;
+        setProgress(35, "Reading image\u2026", "read");
         var img = await loadImageFile(file);
         if (readId !== state.readId) {
           closeImage(img);
@@ -1002,12 +1218,13 @@
       return svg;
     }
 
-    function outputBaseName(file, bytes, u, used) {
+    function outputBaseName(file, bytes, u, used, ext) {
+      ext = ext || "jpg";
       var stem = fileStem(file && file.name) + "-" + kbLabel(bytes, u) + "kb";
-      var name = stem + ".jpg";
+      var name = stem + "." + ext;
       var n = 2;
       while (used[name]) {
-        name = stem + "-" + n + ".jpg";
+        name = stem + "-" + n + "." + ext;
         n++;
       }
       used[name] = true;
@@ -1023,6 +1240,8 @@
         row.dataset.status = item.status;
         row.dataset.stamp = String(item.stamp || 0);
         row.dataset.bytes = item.result ? String(item.result.blob.size) : "";
+        row.dataset.durationMs = item.result && Number.isFinite(item.result.durationMs)
+          ? String(Math.round(item.result.durationMs)) : "";
         var open = document.createElement("button");
         open.type = "button";
         open.className = "batch-open";
@@ -1047,7 +1266,9 @@
         var sizes = document.createElement("span");
         sizes.className = "batch-sizes";
         var outSize = item.result ? formatKB(item.result.blob.size) : "—";
-        sizes.textContent = formatBytes(item.file.size) + " → " + outSize;
+        sizes.textContent = formatBytes(item.file.size) + " \u2192 " + outSize +
+          (item.result && item.result.savingsPct > 0 ? " (\u2212" + item.result.savingsPct + "%)" : "") +
+          (item.result && item.result.format ? " \u00b7 " + item.result.format.label : "");
         var status = document.createElement("span");
         status.className = "batch-status" + (item.status === "done" ? " is-done" : item.status === "fail" ? " is-fail" : "");
         status.textContent = statusLabel(item.status);
@@ -1056,6 +1277,14 @@
         var statusRow = document.createElement("span");
         statusRow.className = "batch-statusline";
         statusRow.appendChild(status);
+        if (item.status === "done" && item.result && Number.isFinite(item.result.durationMs)) {
+          var timeChip = document.createElement("span");
+          timeChip.className = "batch-time";
+          timeChip.textContent = formatDuration(item.result.durationMs);
+          timeChip.title = "Compression time " + formatDuration(item.result.durationMs);
+          timeChip.setAttribute("aria-label", "Compression time " + formatDuration(item.result.durationMs));
+          statusRow.appendChild(timeChip);
+        }
         if (item.status === "done" && item.settings && item.settings !== settingsKey()) {
           var old = document.createElement("span");
           old.className = "batch-outdated";
@@ -1075,7 +1304,7 @@
         dl.title = "Download";
         if (item.result && item.dlUrl) {
           dl.href = item.dlUrl;
-          dl.download = item.outName || "photo.jpg";
+          dl.download = item.outName || "photo";
         } else {
           dl.setAttribute("aria-disabled", "true");
           dl.href = "#";
@@ -1097,6 +1326,7 @@
         row.appendChild(actions);
         els.batchList.appendChild(row);
       });
+      updateBatchSummary();
     }
 
     function showBatchList() {
@@ -1107,6 +1337,7 @@
       els.batch.hidden = false;
       els.backBatch.hidden = true;
       els.replacePhoto.hidden = false;
+      if (els.rotateBtn) els.rotateBtn.hidden = false;
       renderBatch();
       updateCompressButton();
       updateSteps();
@@ -1169,6 +1400,7 @@
       els.batch.hidden = true;
       els.backBatch.hidden = false;
       els.replacePhoto.hidden = true;
+      if (els.rotateBtn) els.rotateBtn.hidden = true;
       updateZipButton();
     }
 
@@ -1198,6 +1430,8 @@
       state.loaded = false;
       state.dims = null;
       state.running = false;
+      state.downloaded = false;
+      state.batchDownloaded = false;
       els.batch.hidden = true;
       els.backBatch.hidden = true;
       els.replacePhoto.hidden = false;
@@ -1227,6 +1461,7 @@
         setStatus("Please choose a photo (JPG, PNG, WebP, or HEIC).", "error");
         return;
       }
+      state.batchDownloaded = false;
       var replacing = state.replacing;
       var adding = state.adding;
       state.replacing = false;
@@ -1294,10 +1529,12 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
       state.downloaded = true;
+      state.batchDownloaded = true;
       updateSteps();
     }
+
 
     function settleBatchUi() {
       state.items.forEach(function (item) {
@@ -1328,10 +1565,12 @@
       state.running = true;
       state.inspecting = false;
       state.downloaded = false;
+      state.batchDownloaded = false;
       var options;
       var key = settingsKey();
       try {
         options = readOptions();
+        options.rotation = 0;
         showBatchList();
         updateCompressButton();
         var used = {};
@@ -1348,6 +1587,7 @@
           var previousName = item.outName;
           var previousSettings = item.settings;
           var previousStamp = item.stamp;
+          var previousDurationMs = item.durationMs;
           item.status = "compressing";
           renderBatch();
           setProgress(Math.round((i / total) * 100), i + " of " + total, "compress");
@@ -1361,14 +1601,16 @@
               item.outName = previousName;
               item.settings = previousSettings;
               item.stamp = previousStamp;
+              item.durationMs = previousDurationMs;
               break;
             }
             if (previousUrl) URL.revokeObjectURL(previousUrl);
             item.result = result;
             item.status = "done";
+            item.durationMs = result.durationMs;
             item.settings = key;
             item.stamp = (previousStamp || 0) + 1;
-            item.outName = outputBaseName(item.file, result.blob.size, options.unit, used);
+            item.outName = outputBaseName(item.file, result.blob.size, options.unit, used, result.ext);
             item.dlUrl = URL.createObjectURL(result.blob);
           } catch (err) {
             if (runId !== state.runId) {
@@ -1378,9 +1620,11 @@
               item.outName = previousName;
               item.settings = previousSettings;
               item.stamp = previousStamp;
+              item.durationMs = previousDurationMs;
               break;
             }
             item.status = "fail";
+            item.durationMs = err && Number.isFinite(err.durationMs) ? err.durationMs : null;
             item.settings = key;
             item.result = null;
             if (previousUrl) URL.revokeObjectURL(previousUrl);
@@ -1408,6 +1652,7 @@
       state.items = [makeItem(file)];
       state.panel = "single";
       state.inspecting = false;
+      state.rotation = 0;
       state.file = file;
       state.loaded = false;
       state.dims = null;
@@ -1500,6 +1745,16 @@
       updateCompressButton();
       noteIfStale();
       refreshBatchLabels();
+      saveSettings();
+    });
+    ["outputFormat", "bgColor", "transparentBg"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", function () {
+        syncFormatControls();
+        updateCompressButton();
+        noteIfStale();
+        refreshBatchLabels();
+        saveSettings();
+      });
     });
     ["pixW", "pixH", "fitWhite", "cleanBg", "grayscale", "siUnits"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", function () {
@@ -1509,6 +1764,7 @@
         }
         updateCompressButton();
         noteIfStale();
+        saveSettings();
       });
     });
     els.file.addEventListener("change", function () {
@@ -1582,27 +1838,156 @@
     els.clearAll.addEventListener("click", function () { clearAllItems(); });
     els.backBatch.addEventListener("click", function () { showBatchList(); });
     els.zipBtn.addEventListener("click", function () { downloadZip(); });
-    els.stage.addEventListener("dragover", function (e) {
+    var dragDepth = 0;
+    function dragHasFiles(e) {
+      var types = e.dataTransfer && e.dataTransfer.types;
+      return !!types && Array.prototype.indexOf.call(types, "Files") !== -1;
+    }
+    window.addEventListener("dragenter", function (e) {
+      if (!dragHasFiles(e)) return;
       e.preventDefault();
+      dragDepth++;
+      document.body.classList.add("is-dragging-files");
       els.drop.classList.add("is-drag");
     });
-    els.stage.addEventListener("dragleave", function () {
-      els.drop.classList.remove("is-drag");
-    });
-    els.stage.addEventListener("drop", function (e) {
+    window.addEventListener("dragover", function (e) {
+      if (!dragHasFiles(e)) return;
       e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    });
+    window.addEventListener("dragleave", function (e) {
+      if (!dragHasFiles(e)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) {
+        document.body.classList.remove("is-dragging-files");
+        els.drop.classList.remove("is-drag");
+      }
+    });
+    window.addEventListener("drop", function (e) {
+      if (!dragHasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      document.body.classList.remove("is-dragging-files");
       els.drop.classList.remove("is-drag");
       var files = e.dataTransfer && e.dataTransfer.files;
       if (files && files.length) acceptFiles(files);
     });
+
+    document.addEventListener("paste", function (e) {
+      var items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      var files = [];
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].kind === "file" && items[i].type.indexOf("image/") === 0) {
+          var file = items[i].getAsFile();
+          if (!file) continue;
+          if (!file.name || file.name === "image.png") {
+            var ext = formatForMime(file.type).ext;
+            try {
+              file = new File([file], "pasted-image-" + Date.now() + (files.length ? "-" + (files.length + 1) : "") + "." + ext, { type: file.type });
+            } catch (err) {}
+          }
+          files.push(file);
+        }
+      }
+      if (files.length) {
+        e.preventDefault();
+        acceptFiles(files);
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !els.compressBtn.disabled) {
+        e.preventDefault();
+        if (inBatchPanel()) runBatch(false);
+        else runProcess();
+      }
+    });
+
+    function syncThemeToggle() {
+      var dark = document.documentElement.getAttribute("data-theme") === "dark";
+      if (els.themeToggle) {
+        els.themeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
+        els.themeToggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      }
+      if (els.themeToggleLabel) els.themeToggleLabel.textContent = dark ? "Light" : "Dark";
+    }
+    if (els.themeToggle) {
+      els.themeToggle.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        storage.set("imgscompressor-theme", next);
+        syncThemeToggle();
+      });
+    }
+    syncThemeToggle();
+
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      state.deferredInstall = e;
+      if (els.installBtn) els.installBtn.hidden = false;
+    });
+    window.addEventListener("appinstalled", function () {
+      state.deferredInstall = null;
+      if (els.installBtn) els.installBtn.hidden = true;
+    });
+    if (els.installBtn) {
+      els.installBtn.addEventListener("click", function () {
+        if (!state.deferredInstall) return;
+        var promptEvent = state.deferredInstall;
+        state.deferredInstall = null;
+        els.installBtn.hidden = true;
+        promptEvent.prompt();
+        if (promptEvent.userChoice) promptEvent.userChoice.catch(function () {});
+      });
+    }
+
+    if (els.shareBtn) {
+      els.shareBtn.addEventListener("click", function () {
+        if (!state.shareFile || !navigator.share) return;
+        navigator.share({ files: [state.shareFile], title: "Compressed image" }).catch(function (err) {
+          if (err && err.name !== "AbortError") setStatus("Sharing was not available. Use Download instead.", "error");
+        });
+      });
+    }
+
+    if (els.rotateBtn) {
+      els.rotateBtn.addEventListener("click", async function () {
+        if (!state.file || state.running || state.inspecting || state.panel === "batch") return;
+        state.rotation = (state.rotation + 90) % 360;
+        clearCompressed();
+        try {
+          var img = await loadImageFile(state.file);
+          var rotated = rotatedSource(img, { rotation: state.rotation, bgColor: els.bgColor.value });
+          var previewCanvas = rotated.source === img
+            ? drawSource(img, { rotation: 0, bgColor: els.bgColor.value })
+            : rotated.source;
+          closeImage(img);
+          var blob = await canvasToBlob(previewCanvas, 0.92, "image/jpeg");
+          revoke(state.beforeUrl);
+          state.beforeUrl = URL.createObjectURL(blob);
+          els.imgBefore.src = state.beforeUrl;
+          state.dims = { w: rotated.w, h: rotated.h };
+          refreshMeta();
+          setStatus(state.rotation ? "Rotated " + state.rotation + "\u00b0. Press Compress." : "Rotation cleared. Press Compress.");
+        } catch (err) {
+          setStatus("Could not rotate this image.", "error");
+        }
+        updateCompressButton();
+        updateSteps();
+      });
+    }
     els.compressBtn.addEventListener("click", function () {
       if (inBatchPanel()) runBatch(false);
       else runProcess();
     });
     els.compressNew.addEventListener("click", function () { runBatch(true); });
-    els.download.addEventListener("click", function () {
-      if (els.download.getAttribute("aria-disabled") === "true") return;
-      state.downloaded = true;
+    els.download.addEventListener("click", function (e) {
+      if (els.download.getAttribute("aria-disabled") === "true" || !els.download.getAttribute("href")) {
+        e.preventDefault();
+        return;
+      }
+      if (!state.inspecting) state.downloaded = true;
       updateSteps();
     });
     els.moreBtn.addEventListener("click", function () {
@@ -1611,15 +1996,99 @@
       els.morePanel.hidden = open;
     });
 
+    function shouldWarnBeforeUnload() {
+      if (state.panel === "batch" && state.items.length > 0) return !state.batchDownloaded;
+      if (state.items.length > 1) return !state.batchDownloaded;
+      return !!state.file && !state.downloaded;
+    }
+    window.addEventListener("beforeunload", function (e) {
+      if (!shouldWarnBeforeUnload()) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
+
+    /* FAQ accordion: one open at a time, smooth height animation.
+       Without JS the native <details> behaviour still works. */
+    (function initFaq() {
+      var items = Array.prototype.slice.call(
+        document.querySelectorAll(".faq .faq-item")
+      );
+      if (!items.length) return;
+      var reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function animate(item, opening, done) {
+        var answer = item.querySelector(".faq-answer");
+        if (!answer || reduceMotion || !answer.animate) {
+          if (!opening) item.open = false;
+          if (done) done();
+          return;
+        }
+        var start = opening ? 0 : answer.scrollHeight;
+        var end = opening ? answer.scrollHeight : 0;
+        answer.style.height = start + "px";
+        answer.style.opacity = opening ? "0" : "1";
+        var anim = answer.animate(
+          [
+            { height: start + "px", opacity: opening ? 0 : 1 },
+            { height: end + "px", opacity: opening ? 1 : 0 }
+          ],
+          { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+        );
+        anim.onfinish = anim.oncancel = function () {
+          answer.style.height = "";
+          answer.style.opacity = "";
+          item.classList.remove("is-closing");
+          if (!opening) item.open = false;
+          if (done) done();
+        };
+      }
+      items.forEach(function (item) {
+        var summary = item.querySelector("summary");
+        if (!summary) return;
+        summary.addEventListener("click", function (e) {
+          e.preventDefault();
+          if (item.dataset.animating) return;
+          if (item.open) {
+            item.dataset.animating = "1";
+            item.classList.add("is-closing");
+            animate(item, false, function () { delete item.dataset.animating; });
+            return;
+          }
+          items.forEach(function (other) {
+            if (other !== item && other.open && !other.dataset.animating) {
+              other.dataset.animating = "1";
+              other.classList.add("is-closing");
+              animate(other, false, function () { delete other.dataset.animating; });
+            }
+          });
+          item.open = true;
+          item.dataset.animating = "1";
+          animate(item, true, function () { delete item.dataset.animating; });
+        });
+      });
+    })();
+
+    restoreSettings();
     renderPresets();
     applyPagePreset();
+    state.settingsReady = true;
     updateCompressButton();
     updateSteps();
+
+    if ("serviceWorker" in navigator && SCRIPT_SRC.indexOf("/assets/app.js") !== -1) {
+      try {
+        navigator.serviceWorker.register(new URL("../sw.js", SCRIPT_SRC), {
+          scope: new URL("../", SCRIPT_SRC).pathname
+        }).catch(function () {});
+      } catch (e) {}
+    }
 
     window.UnderKB = {
       processFile: processFile,
       compressToTarget: compressToTarget,
       readOptions: readOptions,
+      formatDuration: formatDuration,
+      shouldWarnBeforeUnload: shouldWarnBeforeUnload,
       unit: unit,
       get lastResult() { return lastResult; },
       set lastResult(v) { lastResult = v; },

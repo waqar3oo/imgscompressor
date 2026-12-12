@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("imgscompressor-theme"); } catch (e) {}
+      if (theme !== "dark" && theme !== "light") {
+        theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <title>Compress Image to 25 KB | ImgsCompressor</title>
+  <meta name="description" content="Compress a photo to 25 KB or less as JPEG, WebP, or PNG. Photo mode opens at 25 KB and the file stays at or under the limit.">
+  <link rel="canonical" href="https://imgscompressor.vercel.app/compress-image-to-25kb/">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8FAFC">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ImgsCompressor">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ImgsCompressor">
+  <meta property="og:title" content="Compress Image to 25 KB | ImgsCompressor">
+  <meta property="og:description" content="Compress a photo to 25 KB or less as JPEG, WebP, or PNG. Photo mode opens at 25 KB and the file stays at or under the limit.">
+  <meta property="og:url" content="https://imgscompressor.vercel.app/compress-image-to-25kb/">
+  <meta property="og:image" content="https://imgscompressor.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Compress Image to 25 KB | ImgsCompressor">
+  <meta name="twitter:description" content="Compress a photo to 25 KB or less as JPEG, WebP, or PNG. Photo mode opens at 25 KB and the file stays at or under the limit.">
+  <meta name="twitter:url" content="https://imgscompressor.vercel.app/compress-image-to-25kb/">
+  <meta name="twitter:image" content="https://imgscompressor.vercel.app/og-image.png">
+  <script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebApplication", "name": "ImgsCompressor", "url": "https://imgscompressor.vercel.app/compress-image-to-25kb/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and a modern browser", "isAccessibleForFree": true, "featureList": ["Compress an image to an exact KB limit", "Most photos compressed in under 1 second on a modern device", "JPEG, WebP, and PNG output", "Batch compression for up to 100 images with ZIP download", "Photo and signature modes", "Paste, drag and drop, or choose files", "Private on-device processing with no uploads", "Works offline after the first visit"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Compress a photo to 25 KB or less as JPEG, WebP, or PNG. Photo mode opens at 25 KB and the file stays at or under the limit."}
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can the file be exactly 25 KB?", "acceptedAnswer": {"@type": "Answer", "text": "It stays at or under 25 KB. The panel shows the real size, which is usually a little below the ceiling."}}, {"@type": "Question", "name": "Can I paste the photo instead of choosing a file?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Copy the image and press Ctrl+V or Cmd+V on this page."}}, {"@type": "Question", "name": "Does 25 KB remove camera location data?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The picture is redrawn in the browser, so camera and location data are not copied into the download."}}]}
+</script>
+  <link rel="stylesheet" href="../assets/app.css">
+</head>
+<body data-mode="photo" data-preset="25">
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="ImgsCompressor home">
+        <svg class="logo" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
+          <defs>
+            <linearGradient id="h-cg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#BFDBFE"/><stop offset="100%" stop-color="#93C5FD"/></linearGradient>
+            <linearGradient id="hm-cg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient>
+          </defs>
+          <rect x="2.0" y="9.0" width="21.0" height="21.0" rx="6.0" fill="url(#h-cg)"/>
+          <path d="M 4.60,26.00 L 7.43,18.80 L 9.64,21.68 L 12.58,18.00 L 15.10,26.00 Z" fill="#FFFFFF" fill-opacity="0.85"/>
+          <rect x="8.2" y="5.0" width="17.0" height="17.0" rx="4.8" fill="url(#hm-cg)"/>
+          <rect x="15.0" y="2.0" width="14.2" height="14.2" rx="4.0" fill="#1C1916"/>
+          <circle cx="24.0" cy="6.15" r="1.25" fill="#93C5FD"/>
+          <path d="M 17.40,14.00 L 19.78,8.24 L 21.62,10.54 L 24.09,7.60 L 26.20,14.00 Z" fill="#F8FAFC"/>
+        </svg>
+        <div>
+          <p class="wordmark"><span class="w-imgs">Imgs</span><span class="w-rest">Compressor</span></p>
+          <p class="tagline">Free Image Compressor, No Sign-up Needed</p>
+        </div>
+      </a>
+      <div class="top-actions">
+      <button type="button" class="top-btn" id="installBtn" hidden>Install app</button>
+      <button type="button" class="top-btn" id="themeToggle" aria-pressed="false" aria-label="Switch to dark mode">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <span id="themeToggleLabel">Dark</span>
+      </button>
+      <span class="privacy">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+        </svg>
+        Your photo never leaves this device.
+      </span>
+      </div>
+    </header>
+    <div class="stepper-wrap">
+      <div class="stepper" id="stepper" aria-label="Steps">
+        <div class="step current" id="step1" data-state="current"><span class="num">1</span> <span class="step-label">Upload</span></div>
+        <div class="step-line" id="line1"></div>
+        <div class="step" id="step2" data-state="todo"><span class="num">2</span> <span class="step-label">Choose KB</span></div>
+        <div class="step-line" id="line2"></div>
+        <div class="step" id="step3" data-state="todo"><span class="num">3</span> <span class="step-label">Download</span></div>
+      </div>
+    </div>
+    <div class="l2-body">
+      <section class="l2-card">
+        <div class="stage" id="stage">
+          <div class="stage-toolbar" id="stageToolbar">
+            <div class="seg" role="tablist" aria-label="Upload mode">
+              <button type="button" id="tabSingle" role="tab" aria-selected="true">Single</button>
+              <button type="button" class="batch-only" id="tabBatch" role="tab" aria-selected="false">Batch</button>
+            </div>
+            <div class="stage-tools" id="stageTools" hidden>
+              <button type="button" class="text-btn batch-only" id="addMore">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Add more
+              </button>
+              <button type="button" class="text-btn" id="clearAll">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                Clear all
+              </button>
+            </div>
+          </div>
+          <div class="stage-body">
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an image to compress">
+            <span class="drop-icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+            </span>
+            <strong id="dropTitle">Drop a photo here, or click to choose</strong>
+            <span>JPG, PNG, WebP, HEIC &middot; up to 100 in Batch</span>
+            <span class="drop-paste">or paste an image with <kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>&#8984;</kbd>+<kbd>V</kbd></span>
+          </div>
+          <div class="view" id="view" hidden data-loaded="0" data-split="50">
+            <img id="imgAfter" alt="Compressed image" hidden>
+            <img id="imgBefore" class="before" alt="Original image">
+            <span class="tag left">Original</span>
+            <span class="tag right" id="tagAfter" hidden>Compressed</span>
+            <div class="handle" id="handle" hidden>
+              <div class="bar"></div>
+              <button type="button" class="knob" id="knob" role="slider" aria-label="Compare original and compressed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6.5 3.5L2.5 8l4 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M9.5 3.5L13.5 8l-4 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+            <div class="compare-meta">
+              <span class="cap" id="metaLeft"></span>
+              <span class="cap cap-right" id="metaRight"></span>
+            </div>
+            <div class="preview-actions">
+              <button type="button" class="replace" id="rotateBtn" aria-label="Rotate image 90 degrees clockwise" title="Rotate 90&deg;">&#8635; Rotate</button>
+              <button type="button" class="replace" id="replacePhoto">Replace photo</button>
+            </div>
+            <button type="button" class="back-batch" id="backBatch" hidden>Back to list</button>
+          </div>
+          <div class="batch batch-only" id="batch" hidden>
+            <div class="batch-note" id="batchNote" hidden role="status"></div>
+            <div class="batch-list" id="batchList"></div>
+          </div>
+          </div>
+        </div>
+        <aside class="l2-controls">
+          <div class="l1-row">
+            <div>
+              <span class="label" id="mode-label">Mode</span>
+              <div class="modes" role="group" aria-labelledby="mode-label">
+                <button type="button" id="mode-photo" class="on" aria-pressed="true">Photo</button>
+                <button type="button" id="mode-signature" aria-pressed="false">Signature</button>
+              </div>
+            </div>
+            <div class="field-kb">
+              <label class="label" for="targetKb">Max size (KB)</label>
+              <input id="targetKb" type="number" min="1" max="20000" step="1" value="30">
+            </div>
+          </div>
+          <div>
+            <span class="label">Presets</span>
+            <div class="chips" id="presets" role="group" aria-label="Size presets"></div>
+          </div>
+          <div class="format-row">
+            <div>
+              <label class="label" for="outputFormat">Output format</label>
+              <select id="outputFormat">
+                <option value="jpeg" selected>JPEG &mdash; best for forms</option>
+                <option value="webp">WebP &mdash; smaller, modern</option>
+                <option value="png">PNG &mdash; original quality</option>
+              </select>
+            </div>
+            <p class="format-hint" id="formatHint">JPEG suits almost every upload form.</p>
+          </div>
+          <div class="sig-only" id="sigOpts">
+            <label>
+              <input id="cleanBg" type="checkbox" checked>
+              <span>Clean background</span>
+            </label>
+            <label>
+              <input id="grayscale" type="checkbox" checked>
+              <span>Grayscale / black ink</span>
+            </label>
+          </div>
+          <button type="button" class="btn btn-download batch-only" id="compressNew" hidden>Compress new</button>
+          <button type="button" class="btn btn-compress" id="compressBtn" disabled title="Compress (Ctrl+Enter)">Compress</button>
+          <div class="progress-block">
+            <p class="status" id="status" role="status"></p>
+            <div class="progress-row">
+              <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Work progress" data-pct="0" data-steps="0" data-phase="">
+                <div class="bar" id="progressFill"></div>
+              </div>
+              <span class="pct" id="progressPct">0%</span>
+            </div>
+          </div>
+          <div class="rail-bottom">
+            <div class="result" id="result" hidden data-ready="0" data-ok="0">
+              <span class="check" id="resultMark" aria-hidden="true">✓</span>
+              <div class="txt">
+                <strong id="resultMain"></strong>
+                <span class="sub" id="resultSub"></span>
+              </div>
+            </div>
+            <a class="btn btn-download" id="download" aria-disabled="true">Download</a>
+            <button type="button" class="btn btn-share" id="shareBtn" hidden>Share result</button>
+            <div class="batch-summary batch-only" id="batchSummary" hidden role="status" aria-live="polite">
+              <strong id="batchSummaryMain"></strong>
+              <span id="batchSummarySub"></span>
+            </div>
+            <button type="button" class="btn btn-download batch-only" id="zipBtn" hidden>Download all (ZIP)</button>
+            <div>
+              <button type="button" class="more" id="moreBtn" aria-expanded="false" aria-controls="morePanel">
+                <span class="chev" aria-hidden="true"></span> More options
+              </button>
+              <div class="more-panel" id="morePanel" hidden>
+                <span class="label">Exact size (pixels)</span>
+                <div class="dims">
+                  <input id="pixW" type="number" min="1" max="10000" placeholder="Width" aria-label="Width in pixels">
+                  <span class="times" aria-hidden="true">×</span>
+                  <input id="pixH" type="number" min="1" max="10000" placeholder="Height" aria-label="Height in pixels">
+                </div>
+                <span class="label">Background</span>
+                <div class="bg-row">
+                  <label class="bg-color"><input id="bgColor" type="color" value="#ffffff" aria-label="Background colour"><span>Fill colour</span></label>
+                  <label class="bg-transparent">
+                    <input id="transparentBg" type="checkbox" disabled>
+                    <span>Transparent (PNG/WebP)</span>
+                  </label>
+                </div>
+                <div class="checks">
+                  <label>
+                    <input id="fitWhite" type="checkbox" checked>
+                    <span>Fit inside exact size with background (no cropping or stretching)</span>
+                  </label>
+                  <label>
+                    <input id="siUnits" type="checkbox" checked>
+                    <span>1 KB = 1000 bytes. Uncheck for 1024.</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </div>
+    <ul class="trust-strip" aria-label="Why use ImgsCompressor">
+      <li>
+        <span class="trust-glyph" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false">
+            <defs>
+              <linearGradient id="trust-bolt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE68A"/><stop offset=".45" stop-color="#F59E0B"/><stop offset="1" stop-color="#D97706"/></linearGradient>
+              <linearGradient id="trust-bolt-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset="1" stop-color="#FBBF24"/></linearGradient>
+            </defs>
+            <ellipse cx="25" cy="44" rx="13" ry="2.5" fill="#92400E" opacity=".18"/>
+            <path d="M28.5 4.5 13 27h9.2L19 43.5 36.5 19h-9.7Z" fill="#92400E" opacity=".55" transform="translate(2.2 1.8)"/>
+            <path d="M28.5 4.5 13 27h9.2L19 43.5 36.5 19h-9.7Z" fill="url(#trust-bolt)" stroke="#B45309" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M27.4 8.2 17.2 24.4h6.4l-1.8 10.4 10.4-13.7h-6.7Z" fill="url(#trust-bolt-face)" opacity=".92"/>
+            <path d="M27 7.5 18.8 21.5" fill="none" stroke="#FFFBEB" stroke-width="2" stroke-linecap="round" opacity=".95"/>
+            <path d="M8 15h6M6.5 21h5M9 27h4" fill="none" stroke="#60A5FA" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="trust-copy"><strong>Instant compression</strong><span>Compressed in less than 1s</span></span>
+      </li>
+      <li>
+        <span class="trust-glyph" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false">
+            <defs>
+              <linearGradient id="trust-shield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60A5FA"/><stop offset=".55" stop-color="#2563EB"/><stop offset="1" stop-color="#1E40AF"/></linearGradient>
+              <linearGradient id="trust-lock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#BFDBFE"/></linearGradient>
+            </defs>
+            <ellipse cx="25" cy="43" rx="13" ry="2.6" fill="#1E3A8A" opacity=".18"/>
+            <path d="M26 7.5 39 12v10.2c0 9.4-5.4 15.8-13 19.3-7.6-3.5-13-9.9-13-19.3V12Z" fill="#172554" opacity=".55"/>
+            <path d="M24 4.8 37 9.3v10.2c0 9.4-5.4 15.8-13 19.3-7.6-3.5-13-9.9-13-19.3V9.3Z" fill="url(#trust-shield)"/>
+            <path d="M24 7.6 34.4 11.2v8.5c0 7.8-4.3 13.1-10.4 16.1-6.1-3-10.4-8.3-10.4-16.1v-8.5Z" fill="#FFFFFF" opacity=".14"/>
+            <path d="M18.6 22v-2.4a5.4 5.4 0 0 1 10.8 0V22" fill="none" stroke="#EFF6FF" stroke-width="3.2" stroke-linecap="round"/>
+            <rect x="16.8" y="21.4" width="14.4" height="11.4" rx="3" fill="url(#trust-lock)"/>
+            <circle cx="24" cy="26.2" r="2" fill="#1D4ED8"/><path d="M23.2 27.4h1.6l.7 3.2h-3Z" fill="#1D4ED8"/>
+            <path d="M15.5 12.2 24 9.2l6.8 2.4" fill="none" stroke="#DBEAFE" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+          </svg>
+        </span>
+        <span class="trust-copy"><strong>100% private</strong><span>Images never leave your device</span></span>
+      </li>
+      <li>
+        <span class="trust-glyph" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false">
+            <defs>
+              <linearGradient id="trust-badge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset=".58" stop-color="#0284C7"/><stop offset="1" stop-color="#075985"/></linearGradient>
+              <linearGradient id="trust-badge-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0F9FF"/><stop offset="1" stop-color="#BAE6FD"/></linearGradient>
+            </defs>
+            <ellipse cx="25" cy="44" rx="13" ry="2.5" fill="#0C4A6E" opacity=".16"/>
+            <path d="M17 34.5 13.8 44l7-3.4 3.2 3.9 1.5-9.2Z" fill="#0369A1"/>
+            <path d="M31 34.5 34.2 44l-7-3.4-3.2 3.9-1.5-9.2Z" fill="#0284C7"/>
+            <circle cx="25.8" cy="21.8" r="16.2" fill="#082F49" opacity=".35"/>
+            <circle cx="24" cy="20" r="16.4" fill="none" stroke="#7DD3FC" stroke-width="4.6" stroke-dasharray="4.4 3.1" stroke-linecap="round"/>
+            <circle cx="24" cy="20" r="14.6" fill="url(#trust-badge)"/>
+            <circle cx="24" cy="20" r="11.7" fill="url(#trust-badge-face)"/>
+            <circle cx="24" cy="16.7" r="4" fill="#0369A1"/>
+            <path d="M16.8 28.6c1.4-3.8 4-5.6 7.2-5.6s5.8 1.8 7.2 5.6Z" fill="#0284C7"/>
+            <circle cx="34.6" cy="30.6" r="6.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+            <path d="m31.9 30.7 1.9 1.9 3.7-4" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15.5 10.8a12.5 12.5 0 0 1 7-3.4" fill="none" stroke="#E0F2FE" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+          </svg>
+        </span>
+        <span class="trust-copy"><strong>Completely free</strong><span>No account, no watermark</span></span>
+      </li>
+      <li>
+        <span class="trust-glyph" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false">
+            <defs>
+              <linearGradient id="trust-phone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset=".55" stop-color="#1D4ED8"/><stop offset="1" stop-color="#172554"/></linearGradient>
+              <linearGradient id="trust-screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFF6FF"/><stop offset="1" stop-color="#BFDBFE"/></linearGradient>
+              <linearGradient id="trust-cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#93C5FD"/></linearGradient>
+            </defs>
+            <ellipse cx="25" cy="44.5" rx="12" ry="2.4" fill="#172554" opacity=".18"/>
+            <rect x="16.5" y="6.5" width="20" height="36" rx="6" fill="#172554" opacity=".55"/>
+            <rect x="14" y="4" width="20" height="36" rx="6" fill="url(#trust-phone)"/>
+            <rect x="17" y="8.2" width="14" height="25.6" rx="3.4" fill="url(#trust-screen)"/>
+            <path d="M19.2 23.2a4.6 4.6 0 0 1 .7-9.1 6.2 6.2 0 0 1 11.7 1.6 4.1 4.1 0 0 1-.8 7.5Z" fill="url(#trust-cloud)"/>
+            <path d="M24 20.4v8.2m0 0-3.4-3.4M24 28.6l3.4-3.4" fill="none" stroke="#1D4ED8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="36.8" r="1.7" fill="#DBEAFE"/>
+            <path d="M17.2 7.2h7.5" stroke="#BFDBFE" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+            <circle cx="35.8" cy="12.8" r="6" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="2"/>
+            <path d="M33.2 12.9h5.2m0 0-2-2m2 2-2 2" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="rotate(90 35.8 12.8)"/>
+          </svg>
+        </span>
+        <span class="trust-copy"><strong>Works offline</strong><span>Install once, compress anywhere</span></span>
+      </li>
+    </ul>
+  </div>
+  <!-- page-copy:start -->
+<main class="seo" id="guide">
+  <h1>Compress an Image to 25 KB</h1>
+  <p class="lead">Photo mode is ready with 25 KB filled in. Paste, drop, or choose a picture to begin.</p>
+  <h2>A common in-between ceiling</h2>
+  <p>Twenty-five kilobytes turns up on application and exam portals that want a recognisable portrait without a heavy file. It sits between the very tight 10 and 20 KB limits and the clearer 50 KB size, so this page starts there and you do not have to type the number.</p>
+  <p>A large camera photo is shortened on its longest side to about 1,200 pixels before quality is chosen, which keeps a face more readable than crushing a huge frame with quality alone. Smaller pictures keep their own size and are never stretched upward. JPEG is selected by default because most forms accept it; WebP and PNG are one tap away when a form names them.</p>
+  <p>The result panel prints the real size and how much you saved, for example 24.6 KB of 25 KB, and the download name matches it. Batch mode applies the same ceiling to up to 100 pictures and packs the finished files into a ZIP.</p>
+  <p>If the form actually says 20 or 30, use that number instead: <a href="../compress-image-to-20kb/">20 KB</a> and <a href="../compress-image-to-30kb/">30 KB</a> are ready-made pages. A signature is a separate upload with its own limit, covered by <a href="../signature-resize/">signature resize</a>.</p>
+  <section class="faq-section" aria-labelledby="faq-heading">
+    <h2 class="faq-heading" id="faq-heading">Frequently Asked Questions</h2>
+    <div class="faq">
+    <details class="faq-item" open>
+      <summary><span class="faq-question">Can the file be exactly 25 KB?</span><span class="faq-chevron" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+      <div class="faq-answer"><div class="faq-answer-inner"><p>It stays at or under 25 KB. The panel shows the real size, which is usually a little below the ceiling.</p></div></div>
+    </details>
+    <details class="faq-item">
+      <summary><span class="faq-question">Can I paste the photo instead of choosing a file?</span><span class="faq-chevron" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+      <div class="faq-answer"><div class="faq-answer-inner"><p>Yes. Copy the image and press Ctrl+V or Cmd+V on this page.</p></div></div>
+    </details>
+    <details class="faq-item">
+      <summary><span class="faq-question">Does 25 KB remove camera location data?</span><span class="faq-chevron" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+      <div class="faq-answer"><div class="faq-answer-inner"><p>Yes. The picture is redrawn in the browser, so camera and location data are not copied into the download.</p></div></div>
+    </details>
+    </div>
+  </section>
+</main>
+<footer class="site-foot"><nav aria-label="Guides">
+  <a href="../">Home</a>
+  <a href="../compress-image-to-10kb/">10 KB</a>
+  <a href="../compress-image-to-20kb/">20 KB</a>
+  <a href="../compress-image-to-25kb/">25 KB</a>
+  <a href="../compress-image-to-30kb/">30 KB</a>
+  <a href="../compress-image-to-50kb/">50 KB</a>
+  <a href="../compress-image-to-100kb/">100 KB</a>
+  <a href="../compress-image-to-200kb/">200 KB</a>
+  <a href="../passport-photo-size/">Passport photo</a>
+  <a href="../signature-resize/">Signature</a>
+</nav></footer>
+<!-- page-copy:end -->
+  <input id="file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-label="Choose an image">
+  <input id="batchFile" class="visually-hidden batch-only" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-label="Choose images">
+
+  <script src="../assets/app.js"></script>
+</body>
+</html>

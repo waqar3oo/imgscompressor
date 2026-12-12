@@ -17,8 +17,11 @@ LINKS = [
     ("Home", ""),
     ("10 KB", "compress-image-to-10kb/"),
     ("20 KB", "compress-image-to-20kb/"),
+    ("25 KB", "compress-image-to-25kb/"),
+    ("30 KB", "compress-image-to-30kb/"),
     ("50 KB", "compress-image-to-50kb/"),
     ("100 KB", "compress-image-to-100kb/"),
+    ("200 KB", "compress-image-to-200kb/"),
     ("Passport photo", "passport-photo-size/"),
     ("Signature", "signature-resize/"),
 ]
@@ -45,18 +48,35 @@ def footer(depth):
 
 
 def main_block(h1, lead, body, faqs):
+    chevron = (
+        '<span class="faq-chevron" aria-hidden="true">'
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '
+        'stroke-linejoin="round" focusable="false">'
+        '<path d="m6 9 6 6 6-6"/></svg></span>'
+    )
     faq = "\n".join(
-        f"    <details><summary>{q}</summary><p>{a}</p></details>" for q, a in faqs
+        "    <details class=\"faq-item\"{open}>\n"
+        "      <summary><span class=\"faq-question\">{q}</span>{chevron}</summary>\n"
+        "      <div class=\"faq-answer\"><div class=\"faq-answer-inner\">"
+        "<p>{a}</p></div></div>\n"
+        "    </details>".format(
+            open=" open" if i == 0 else "", q=q, a=a, chevron=chevron
+        )
+        for i, (q, a) in enumerate(faqs)
     )
     return (
         '<main class="seo" id="guide">\n'
         f"  <h1>{h1}</h1>\n"
         f'  <p class="lead">{lead}</p>\n'
         f"{body}\n"
-        "  <h2>Questions</h2>\n"
-        '  <div class="faq">\n'
+        '  <section class="faq-section" aria-labelledby="faq-heading">\n'
+        '    <h2 class="faq-heading" id="faq-heading">'
+        "Frequently Asked Questions</h2>\n"
+        '    <div class="faq">\n'
         f"{faq}\n"
-        "  </div>\n"
+        "    </div>\n"
+        "  </section>\n"
         "</main>\n"
     )
 
@@ -69,6 +89,18 @@ def ld_json(url, description, faqs):
         "url": url,
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and a modern browser",
+        "isAccessibleForFree": True,
+        "featureList": [
+            "Compress an image to an exact KB limit",
+            "Most photos compressed in under 1 second on a modern device",
+            "JPEG, WebP, and PNG output",
+            "Batch compression for up to " + BATCH_MAX + " images with ZIP download",
+            "Photo and signature modes",
+            "Paste, drag and drop, or choose files",
+            "Private on-device processing with no uploads",
+            "Works offline after the first visit",
+        ],
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "description": description,
     }
@@ -96,19 +128,23 @@ def ld_json(url, description, faqs):
 HOME_FAQS = [
     (
         "Does the photo leave this device?",
-        "No. The browser compresses it locally. The page does not upload the picture or send it to an account.",
+        "No. The browser compresses it locally and never uploads the picture or sends it to an account.",
+    ),
+    (
+        "How fast is it?",
+        "Most photos are compressed in under 1 second on a modern device, because there are no uploads and no waiting in a server queue. The result card shows the exact time for a single image, and batch mode shows the time for every file plus the total and average. Very large images, very tight targets, PNG output, or older devices can take longer.",
     ),
     (
         "What does the KB limit mean?",
-        "The JPEG is at or under the number you set. One KB is 1,000 bytes unless you switch the option to 1,024.",
+        "The file is at or under the number you set, whether you download JPEG, WebP, or PNG. One KB is 1,000 bytes unless you switch the option to 1,024.",
     ),
     (
         "Why is a small original still rewritten?",
-        "Saving through the canvas drops camera and location data that can sit inside the file you started with. The new JPEG still stays under the limit.",
+        "Saving through the canvas drops camera and location data that can sit inside the file you started with. The new file still stays under the limit.",
     ),
     (
         "Can I compress more than one picture?",
-        "Yes. Batch uses the same mode and limit for up to " + BATCH_MAX + " files, then packs the finished JPEGs into a ZIP.",
+        "Yes. Batch uses the same mode, format, and limit for up to " + BATCH_MAX + " files, then packs the finished images into a ZIP.",
     ),
     (
         "What if one file cannot hit the limit?",
@@ -120,16 +156,30 @@ HOME_FAQS = [
     ),
     (
         "Does the site work with no connection?",
-        "There is no offline app mode. Open the page while you are online. Compression itself does not contact a server.",
+        "Yes, after the first visit, which needs a connection. If your connection drops after the page loads, you can keep compressing and downloading offline, and the page can be installed as an app. Compression itself never contacts a server.",
+    ),
+    (
+        "What happens if I refresh the page?",
+        "Refreshing or closing the tab clears your uploaded images and compressed results, because they live only in this tab’s memory for privacy. Download first — the page warns you before refreshing or closing while undownloaded work exists. Even if the page reloads from the offline cache, the images and results are gone and you will need to add them again.",
+    ),
+    (
+        "Which output format should I choose?",
+        "JPEG suits almost every form. WebP is usually smaller at the same quality but some older portals reject it. PNG keeps original quality and transparency, so tight limits shrink the pixel size instead.",
+    ),
+    (
+        "Can I paste an image instead of uploading it?",
+        "Yes. Copy an image and press Ctrl+V or Cmd+V anywhere on the page. You can also drag files in, rotate a single photo, and share the result from supported phones.",
     ),
 ]
 
 HOME_BODY = """
+  <h2>Zero-wait compression</h2>
+  <p>Most photos are compressed in under 1 second. There are no uploads and no waiting in a server queue — compression happens on your device, and the result card shows exactly how long it took. Batch mode goes further, timing every image and reporting the total and average, so a whole set of form photos can be finished in seconds.</p>
   <h2>How it works</h2>
   <ol>
-    <li>Add one picture, or switch to Batch and add up to """ + BATCH_MAX + """.</li>
-    <li>Choose Photo or Signature, then type a maximum or tap a preset.</li>
-    <li>Press Compress. Download the JPEG, or a ZIP of every finished file.</li>
+    <li>Add one picture, paste it with Ctrl+V, or switch to Batch and add up to """ + BATCH_MAX + """.</li>
+    <li>Choose Photo or Signature, pick JPEG, WebP, or PNG, then type a maximum or tap a preset.</li>
+    <li>Press Compress (or Ctrl+Enter). Check the saving, then download or share the file, or grab a ZIP of every finished batch image.</li>
   </ol>
   <h2>Common size limits</h2>
   <p>The chips are shortcuts, not rules from any agency. Use the number the form itself prints.</p>
@@ -143,10 +193,10 @@ HOME_BODY = """
 PAGES = [
     {
         "slug": "",
-        "title": "Compress Image to Exact KB, Free and Private | ImgsCompressor",
-        "description": "Compress a photo or signature to an exact KB in your browser. No sign-up and no watermark. The file stays on this device.",
-        "h1": "Compress Image to Exact KB, Free and Private",
-        "lead": "Set a maximum in kilobytes and download a JPEG that stays under it. Processing happens in the browser, and the picture is not uploaded.",
+        "title": "Compress Image to Exact KB Online — Free, Private, No Upload | ImgsCompressor",
+        "description": "Compress most photos to an exact KB limit in under 1 second — JPEG, WebP, or PNG, batch up to " + BATCH_MAX + ", private on-device processing, no upload, no sign-up, works offline.",
+        "h1": "Compress Image to Exact KB — Most Photos in Under a Second",
+        "lead": "Set a maximum in kilobytes and download a JPEG, WebP, or PNG that stays under it — most photos are done in under 1 second. No uploads, no waiting in a server queue: compression happens on your device, and the tool works offline after your first visit.",
         "body": HOME_BODY,
         "faqs": HOME_FAQS,
         "mode": "photo",
@@ -209,7 +259,7 @@ PAGES = [
 """.strip("\n"),
         "faqs": [
             ("Will 100 KB upscale a small scan?", "No. The long-side cap only shrinks pictures that are already larger than 1,600 pixels."),
-            ("Can I compress a PNG to a 100 KB JPEG?", "Yes. Output is always JPEG, so transparency becomes white. The file still has to land at or under 100 KB."),
+            ("Can I compress a PNG to 100 KB?", "Yes. Keep JPEG output for most forms, or choose PNG or WebP to keep transparency. Either way the file lands at or under 100 KB."),
             ("Does the ZIP include a failed row?", "No. Only rows that finished under the limit are packed."),
         ],
         "mode": "photo",
@@ -237,6 +287,69 @@ PAGES = [
         "preset": "10",
     },
     {
+        "slug": "compress-image-to-25kb",
+        "title": "Compress Image to 25 KB | ImgsCompressor",
+        "description": "Compress a photo to 25 KB or less as JPEG, WebP, or PNG. Photo mode opens at 25 KB and the file stays at or under the limit.",
+        "h1": "Compress an Image to 25 KB",
+        "lead": "Photo mode is ready with 25 KB filled in. Paste, drop, or choose a picture to begin.",
+        "body": """
+  <h2>A common in-between ceiling</h2>
+  <p>Twenty-five kilobytes turns up on application and exam portals that want a recognisable portrait without a heavy file. It sits between the very tight 10 and 20 KB limits and the clearer 50 KB size, so this page starts there and you do not have to type the number.</p>
+  <p>A large camera photo is shortened on its longest side to about 1,200 pixels before quality is chosen, which keeps a face more readable than crushing a huge frame with quality alone. Smaller pictures keep their own size and are never stretched upward. JPEG is selected by default because most forms accept it; WebP and PNG are one tap away when a form names them.</p>
+  <p>The result panel prints the real size and how much you saved, for example 24.6 KB of 25 KB, and the download name matches it. Batch mode applies the same ceiling to up to 100 pictures and packs the finished files into a ZIP.</p>
+  <p>If the form actually says 20 or 30, use that number instead: <a href="../compress-image-to-20kb/">20 KB</a> and <a href="../compress-image-to-30kb/">30 KB</a> are ready-made pages. A signature is a separate upload with its own limit, covered by <a href="../signature-resize/">signature resize</a>.</p>
+""".strip("\n"),
+        "faqs": [
+            ("Can the file be exactly 25 KB?", "It stays at or under 25 KB. The panel shows the real size, which is usually a little below the ceiling."),
+            ("Can I paste the photo instead of choosing a file?", "Yes. Copy the image and press Ctrl+V or Cmd+V on this page."),
+            ("Does 25 KB remove camera location data?", "Yes. The picture is redrawn in the browser, so camera and location data are not copied into the download."),
+        ],
+        "mode": "photo",
+        "preset": "25",
+    },
+    {
+        "slug": "compress-image-to-30kb",
+        "title": "Compress Image to 30 KB | ImgsCompressor",
+        "description": "Reduce a photo or signature to 30 KB or less in the browser. JPEG, WebP, or PNG output, batch ZIP, and no upload.",
+        "h1": "Compress an Image to 30 KB",
+        "lead": "The maximum is set to 30 KB in Photo mode, ready for the number many forms print.",
+        "body": """
+  <h2>Thirty kilobytes, without the guesswork</h2>
+  <p>Plenty of job, admission, and identity forms cap a photograph at 30 KB and reject anything larger without explaining by how much. This page opens with that ceiling already set, so the first press of Compress is aimed at the right target.</p>
+  <p>Originals longer than about 1,200 pixels on the long side are reduced first, then quality is searched so the file stops at or under 30 KB. That order protects faces and printed text better than quality alone. You can rotate a sideways phone photo, set an exact pixel size under More options, and compare before and after with the slider.</p>
+  <p>JPEG is the default because portals accept it almost everywhere. Choose WebP for a smaller file at similar quality, or PNG when transparency matters; PNG reaches tight limits by shrinking dimensions instead. The result line shows the saving as a percentage.</p>
+  <p>Need a different ceiling? <a href="../compress-image-to-25kb/">25 KB</a> is slightly tighter and <a href="../compress-image-to-50kb/">50 KB</a> keeps more detail. For a portrait upload, follow the figure on the application itself, as explained on the <a href="../passport-photo-size/">passport photo</a> page.</p>
+""".strip("\n"),
+        "faqs": [
+            ("Is 30 KB enough for a clear portrait?", "Usually yes for a form-sized photo. If the result looks soft, check whether the form allows 50 KB."),
+            ("Can I compress many photos to 30 KB at once?", "Yes. Batch applies the same limit to up to 100 images and downloads them as a ZIP."),
+            ("Will this work without an internet connection?", "After the first visit, yes. The tool is cached on your device and compression happens locally."),
+        ],
+        "mode": "photo",
+        "preset": "30",
+    },
+    {
+        "slug": "compress-image-to-200kb",
+        "title": "Compress Image to 200 KB | ImgsCompressor",
+        "description": "Compress a photo to 200 KB or less while keeping detail. JPEG, WebP, or PNG, batch mode, private on-device processing.",
+        "h1": "Compress an Image to 200 KB",
+        "lead": "Photo mode opens at 200 KB, the roomiest preset, for forms and email that allow a larger file.",
+        "body": """
+  <h2>When the form allows a bigger file</h2>
+  <p>Two hundred kilobytes is generous for a portrait or a document scan: hair, cloth, and small print stay readable, and the file is still far smaller than a raw camera photo. Use this page when the instructions name 200 KB, or when an email or portal limit sits in that range.</p>
+  <p>Because the ceiling is roomy, the compressor keeps more of the original. Quality is searched so the download stops at or under 200 KB without shrinking the picture more than needed, and smaller originals are never enlarged. Exact width and height fields are available under More options when a form prints pixel dimensions as well.</p>
+  <p>JPEG remains the safest choice for uploads. WebP usually reaches the same visual quality in fewer kilobytes, and PNG keeps transparency for logos and signatures. Batch mode compresses up to 100 images to the same ceiling and returns a ZIP, all on this device.</p>
+  <p>Do not use 200 KB when the form asks for less. The tighter pages are <a href="../compress-image-to-50kb/">50 KB</a> and <a href="../compress-image-to-100kb/">100 KB</a>, and a signature normally has its own smaller limit on the <a href="../signature-resize/">signature resize</a> page.</p>
+""".strip("\n"),
+        "faqs": [
+            ("Will a small photo be enlarged to 200 KB?", "No. If the original is already under the limit it is re-encoded to remove metadata, but it is not padded or upscaled."),
+            ("Is 200 KB good for email attachments?", "Yes. It is small enough for strict inboxes while keeping a photo or scan easy to read."),
+            ("Can I share the result from my phone?", "On supported phones, yes. After compressing, a Share result button appears next to Download."),
+        ],
+        "mode": "photo",
+        "preset": "200",
+    },
+    {
         "slug": "passport-photo-size",
         "title": "Passport Photo Size for Online Forms | ImgsCompressor",
         "description": "Compress a passport-style photo to the KB limit on your application. Photo mode starts at 50 KB. Use the number the form prints.",
@@ -252,7 +365,7 @@ PAGES = [
         "faqs": [
             ("Is 50 KB the official passport size?", "No. Fifty is only the number this page starts with. Type the maximum written on the application."),
             ("Will this crop the photo to a passport shape?", "Only if you enter both a width and a height. Otherwise the original proportions stay, and the tool limits the kilobytes."),
-            ("Does the tool submit the application?", "No. It only prepares the JPEG on this device. You still upload that file on the agency’s own site."),
+            ("Does the tool submit the application?", "No. It only prepares the image file on this device. You still upload that file on the agency’s own site."),
         ],
         "mode": "photo",
         "preset": "50",
@@ -260,18 +373,18 @@ PAGES = [
     {
         "slug": "signature-resize",
         "title": "Resize a Signature for an Online Form | ImgsCompressor",
-        "description": "Turn a signature scan into a small JPEG. Signature mode opens at 20 KB, with a clean background and dark ink. Change the KB if the form prints one.",
-        "h1": "Resize a Signature Scan to a Small JPEG",
+        "description": "Turn a signature scan into a small JPEG, WebP, or PNG. Signature mode opens at 20 KB, with a clean background and dark ink. Change the KB if the form prints one.",
+        "h1": "Resize a Signature Scan to a Small File",
         "lead": "Signature mode is on, with 20 KB selected as a starting point when the form does not print a size.",
         "body": """
   <h2>A scan, not a portrait</h2>
   <p>Sign on plain white paper with black or blue ink. Photograph it straight down, or scan it, and keep the frame tight so the desk does not fill the file. This page starts in Signature mode. Clean background and grayscale are both on: pale paper is pushed toward white, and the ink stays dark.</p>
-  <p>Twenty kilobytes is a practical start, not a universal rule. If the advert prints 10 KB, 30 KB, or a range, type that number. The JPEG will stop at or under whatever you set, and the file name will use the real size shown on the screen.</p>
+  <p>Twenty kilobytes is a practical start, not a universal rule. If the advert prints 10 KB, 30 KB, or a range, type that number. The file will stop at or under whatever you set, and the file name will use the real size shown on the screen. JPEG is the safe default; PNG with a transparent background is there when a form asks for it.</p>
   <p>You can turn the two signature options off under the mode switch if the form wants the scan left untouched apart from size. Exact width and height, when a form states them, sit under More options. Leaving both blank keeps the crop you already made.</p>
   <p>Photograph limits are separate from a signature. The <a href="../passport-photo-size/">passport photo</a> page is for a portrait upload, and <a href="../compress-image-to-20kb/">20 KB</a> is only a starting ceiling when the form is silent.</p>
 """.strip("\n"),
         "faqs": [
-            ("Should I upload the original camera photo?", "No. Use the JPEG this page downloads. The original is often far larger than a form accepts, and it can carry location data."),
+            ("Should I upload the original camera photo?", "No. Use the file this page downloads. The original is often far larger than a form accepts, and it can carry location data."),
             ("What if 20 KB makes the ink break up?", "Raise the maximum to the number printed on the form. A slightly larger ceiling keeps the stroke clearer."),
             ("Does grayscale remove a blue pen?", "It turns the colour into dark gray tones. The stroke should remain. If it fades, turn grayscale off and compress again."),
         ],
@@ -447,6 +560,8 @@ def write_tree(base_html, preview):
             shutil.rmtree(assets)
         shutil.copytree(ROOT / "assets", assets)
         shutil.copy(ROOT / "site.webmanifest", out_root / "site.webmanifest")
+        if (ROOT / "sw.js").exists():
+            shutil.copy(ROOT / "sw.js", out_root / "sw.js")
 
 
 def write_robots_and_sitemap():
