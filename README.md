@@ -1,6 +1,6 @@
 # ImgsCompressor
 
-Canonical site for now: https://imgscompressor.vercel.app/
+Canonical site for now: https://imgscompressor.pages.dev/
 
 GitHub Pages also serves this repo at https://waqar3oo.github.io/imgscompressor/. imgscompressor.com is not connected yet. The host used in canonical links lives in `site.config.js`.
 
@@ -20,7 +20,7 @@ A fast, private photo-and-signature compressor — most photos are compressed in
 
 ## How to use
 
-1. Open the [live site](https://imgscompressor.vercel.app/) in Chrome, Edge, Firefox, or Safari.
+1. Open the [live site](https://imgscompressor.pages.dev/) in Chrome, Edge, Firefox, or Safari.
 2. Drop or paste a photo, or click the box to choose one (JPG, PNG, WebP; HEIC only if your browser can open it).
 3. Choose **Photo** or **Signature**, pick an output format, and type a max size in KB or tap a preset (10–200 KB).
 4. Optionally set an exact width × height, background colour/transparency, or rotate the image.

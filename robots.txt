@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /preview/
 
-Sitemap: https://imgscompressor.vercel.app/sitemap.xml
+Sitemap: https://imgscompressor.pages.dev/sitemap.xml
