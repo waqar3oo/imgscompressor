@@ -849,6 +849,19 @@
     .size-table th, .size-table td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 10px 8px; }
     .size-table th { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
     .seo a { color: var(--accent-2); }
+
+    .seo .usp-punch { margin: 22px 0 20px; font-size: clamp(20px, 3vw, 26px); font-weight: 750; letter-spacing: -0.025em; line-height: 1.25; color: var(--accent-2); text-wrap: balance; }
+    .seo .usp-grid { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .seo .usp-card { margin: 0; padding: 22px; border: 1px solid #DCE8FA; border-radius: 24px; background: #EEF4FF; }
+    .seo .usp-glyph { display: block; width: 56px; height: 56px; margin-bottom: 12px; }
+    .seo .usp-glyph svg { width: 56px; height: 56px; display: block; filter: drop-shadow(0 3px 3px rgba(30, 64, 175, .20)); }
+    .seo .usp-card h3 { margin: 0 0 2px; font-size: 21px; line-height: 1.2; letter-spacing: -0.025em; font-weight: 750; color: var(--ink); }
+    .seo .usp-card .usp-sub { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--accent-2); }
+    .seo .usp-card p { margin: 0; font-size: 15.5px; line-height: 1.6; color: #334155; }
+    :root[data-theme="dark"] .seo .usp-card { background: #16233A; border-color: #26334D; }
+    :root[data-theme="dark"] .seo .usp-card p { color: var(--muted); }
+    :root[data-theme="dark"] .seo .usp-punch { color: #93C5FD; }
+    @media (max-width: 640px) { .seo .usp-grid { grid-template-columns: minmax(0, 1fr); } .seo .usp-card { padding: 20px; } }
     .faq-section { margin-top: 72px; }
     .seo h2.faq-heading {
       margin: 0 0 44px; text-align: center;

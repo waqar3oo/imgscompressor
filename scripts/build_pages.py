@@ -45,6 +45,49 @@ FOOTER_SECTIONS = [
 
 CONTACT_EMAIL = "imgscompressor@gmail.com"
 
+
+USPS = [
+    ("Instant compression", "Compressed in less than 1s",
+     "No uploading, no server queue, and no waiting for a distant computer to process your file. Most photos finish in less than 1 second on a modern device, and the tool shows the exact time it took."),
+    ("100% private", "Images never leave your device",
+     "Your photos and documents are never sent to a server or a third party. Compression happens locally in your browser, so personal files stay exactly where they belong: with you."),
+    ("Completely free", "No account, no watermark",
+     "No sign-up, no ads, no paywall, and no watermark stamped over your result. Open the tool, set your KB limit, and download."),
+    ("Works offline", "Install once, compress anywhere",
+     "After your first visit, ImgsCompressor is cached on your device and can be installed as an app. Lose your connection and you can keep compressing."),
+]
+
+def _usp_icons():
+    """Reuse the trust-strip 3D icons, with renamed gradient ids."""
+    shell = (ROOT / "index.html").read_text()
+    icons = {}
+    for svg, title in re.findall(
+        r'<span class="trust-glyph"[^>]*>\s*(<svg.*?</svg>)\s*</span>\s*'
+        r'<span class="trust-copy"><strong>([^<]+)</strong>',
+        shell, re.S,
+    ):
+        icons[title] = svg.replace('id="trust-', 'id="usp-').replace(
+            'url(#trust-', 'url(#usp-')
+    return icons
+
+def usp_section():
+    icons = _usp_icons()
+    cards = []
+    for title, sub, detail in USPS:
+        icon = icons.get(title, "")
+        cards.append(
+            '    <li class="usp-card">\n'
+            f'      <span class="usp-glyph" aria-hidden="true">{icon}</span>\n'
+            f'      <h3>{title}</h3>\n'
+            f'      <p class="usp-sub">{sub}</p>\n'
+            f'      <p>{detail}</p>\n'
+            '    </li>'
+        )
+    return (
+        '  <p class="usp-punch">No sign-up. No ads. No uploads. No queue.</p>\n'
+        '  <ul class="usp-grid">\n' + "\n".join(cards) + "\n  </ul>"
+    )
+
 def words(html):
     text = re.sub(r"<[^>]+>", " ", html)
     return len(text.split())
@@ -163,8 +206,11 @@ def ld_json(url, description, faqs):
             "Batch compression for up to " + BATCH_MAX + " images with ZIP download",
             "Photo and signature modes",
             "Paste, drag and drop, or choose files",
-            "Private on-device processing with no uploads",
-            "Works offline after the first visit",
+            "Instant compression — most photos compressed in less than 1 second",
+            "100% private — images never leave your device",
+            "Completely free — no account, no ads, no watermark",
+            "Works offline after the first visit; installable as an app",
+            "No sign-up, no uploads, and no server queue",
         ],
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "description": description,
@@ -237,9 +283,11 @@ HOME_FAQS = [
     ),
 ]
 
-HOME_BODY = """
-  <h2>Zero-wait compression</h2>
-  <p>Most photos are compressed in under 1 second. There are no uploads and no waiting in a server queue — compression happens on your device, and the result card shows exactly how long it took. Batch mode goes further, timing every image and reporting the total and average, so a whole set of form photos can be finished in seconds.</p>
+HOME_BODY = ("""
+  <h2>Why ImgsCompressor?</h2>
+  <p>There are plenty of image compressors online. Most make you upload your photo to their server, wait in a queue, guess with a quality slider, and sometimes sign up or sit through ads before you can download. ImgsCompressor is built differently:</p>
+""" + usp_section() + """
+  <p>And instead of trial-and-error with a vague quality slider, you set the <strong>exact KB limit</strong> your form asks for and get a file at or under it — JPEG, WebP, or PNG, in Photo or Signature mode, or up to """ + BATCH_MAX + """ images at once in Batch mode, packed into one ZIP with per-image, total, and average timing.</p>
   <h2>How it works</h2>
   <ol>
     <li>Add one picture, paste it with Ctrl+V, or switch to Batch and add up to """ + BATCH_MAX + """.</li>
@@ -253,13 +301,13 @@ HOME_BODY = """
     <li>Passport, visa, and ID uploads differ by agency. Start from the figure on the page you are filing, then check the result is still a clear likeness.</li>
     <li>A signature scan is a separate file from a portrait. Signature mode cleans a pale background and keeps the ink dark.</li>
   </ul>
-""".strip("\n")
+""").strip("\n")
 
 PAGES = [
     {
         "slug": "",
         "title": "Compress Image to Exact KB Online — Free, Private, No Upload | ImgsCompressor",
-        "description": "Compress most photos to an exact KB limit in under 1 second — JPEG, WebP, or PNG, batch up to " + BATCH_MAX + ", private on-device processing, no upload, no sign-up, works offline.",
+        "description": "Compress most photos to an exact KB limit in less than 1 second. No sign-up, no ads, no uploads, no queue — 100% private on-device compression, completely free, works offline.",
         "h1": "Compress Image to Exact KB — Most Photos in Under a Second",
         "lead": "Set a maximum in kilobytes and download a JPEG, WebP, or PNG that stays under it — most photos are done in under 1 second. No uploads, no waiting in a server queue: compression happens on your device, and the tool works offline after your first visit.",
         "body": HOME_BODY,
@@ -463,16 +511,18 @@ INFO_PAGES = [
     {
         "slug": "about",
         "title": "About ImgsCompressor — Exact-KB Image Compression, Private and Free",
-        "description": "ImgsCompressor squeezes photos and signatures to an exact KB limit in under a second, entirely on your device. Free, private, no sign-up, and works offline.",
+        "description": "Why ImgsCompressor is different: instant exact-KB compression in less than 1 second, 100% private, completely free, and works offline. No sign-up, no ads, no uploads, no queue.",
         "h1": "About ImgsCompressor",
-        "lead": "ImgsCompressor exists for one frustrating moment: a form rejects your photo because the file is a few kilobytes too large.",
+        "lead": "Instant compression in less than 1 second. 100% private. Completely free. Works offline. That is ImgsCompressor — an exact-KB image compressor with no sign-up, no ads, no uploads, and no queue.",
         "schema_type": "AboutPage",
-        "body": """
+        "body": ("""
   <h2>The exact-KB problem</h2>
   <p>Job portals, exam registrations, visa applications, and identity forms often print a maximum such as “photo must be under 30 KB” — then reject anything larger without telling you by how much. Most image tools only offer a quality slider and leave you guessing, saving, checking the file size, and trying again.</p>
   <p>ImgsCompressor works the other way round. You type the exact ceiling the form asks for, and the tool searches for the best-looking JPEG, WebP, or PNG that stays at or under that number. The result card shows the real size, how much you saved, and exactly how long compression took.</p>
-  <h2>Instant, private, and free</h2>
-  <p>Compression happens in your browser, on your device. Your photo is never uploaded to a server, so there is no waiting in a queue: most photos are compressed in less than 1 second. Because nothing leaves the device, the tool is private by design, needs no account or sign-up, adds no watermark, and keeps working offline after your first visit. You can also install it as an app.</p>
+  <h2>What makes ImgsCompressor different?</h2>
+  <p>There are a lot of image compressors on the internet. Many of them upload your photo to a server, make you wait for processing, push you toward an account, show ads, or leave you guessing with a quality slider. ImgsCompressor removes all of that:</p>
+""" + usp_section() + """
+  <p>That combination is the point: <strong>exact-KB targeting</strong> instead of trial-and-error, <strong>on-device processing</strong> instead of sending personal photos and documents to a third party, and <strong>batch compression for up to 100 images in one ZIP</strong> instead of repeating the same upload-wait-download cycle file by file.</p>
   <h2>What you can do</h2>
   <ul>
     <li>Compress a single photo to any KB limit, or use a preset such as <a href="../compress-image-to-20kb/">20 KB</a>, <a href="../compress-image-to-30kb/">30 KB</a>, or <a href="../compress-image-to-100kb/">100 KB</a>.</li>
@@ -483,7 +533,7 @@ INFO_PAGES = [
   </ul>
   <h2>Questions or feedback?</h2>
   <p>Found a form with an unusual limit, or a file that does not compress well? Email <a href="mailto:imgscompressor@gmail.com">imgscompressor@gmail.com</a> and tell us what happened. Please do not attach sensitive documents — a description of the problem is enough.</p>
-""".strip("\n"),
+""").strip("\n"),
     },
     {
         "slug": "contact",
